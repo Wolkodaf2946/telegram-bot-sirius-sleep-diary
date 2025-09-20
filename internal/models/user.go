@@ -1,0 +1,13 @@
+package models
+
+import "time"
+
+type User struct {
+	ID                 int64     `db:"id"`
+	Name               string    `db:"name"`
+	Gender             string    `db:"gender"`
+	Age                int       `db:"age"`
+	Timezone           string    `db:"timezone"`
+	WakeupAt           string    `db:"wakeup_at"`
+	Creation_timestamp time.Time `db:"created"`
+}
