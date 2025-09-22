@@ -5,7 +5,7 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
-	"telegram-bot-sleep/internal/bot"
+	bot "telegram-bot-sleep/internal/handlers"
 	"telegram-bot-sleep/internal/repository"
 	"telegram-bot-sleep/internal/service"
 
@@ -40,7 +40,7 @@ func main() {
 	}
 
 	repos := repository.NewRepository(db)
-	services := service.NewService(repos)
+	services := service.NewService(repos, botAPI)
 	handlers := bot.NewHandler(services, botAPI)
 
 	logrus.Printf("The bot @%s is running", botAPI.Self.UserName)

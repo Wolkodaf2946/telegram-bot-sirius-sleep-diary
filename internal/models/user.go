@@ -4,7 +4,8 @@ import "time"
 
 type User struct {
 	ID                 int64     `db:"id"`
-	Name               string    `db:"name"`
+	User_id            int64     `db:"user_id"`
+	Name               string    `db:"user_name"`
 	Gender             string    `db:"gender"`
 	Age                int       `db:"age"`
 	Timezone           string    `db:"timezone"`

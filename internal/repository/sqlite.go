@@ -3,12 +3,13 @@ package repository
 import (
 	"fmt"
 
-	_ "github.com/mattn/go-sqlite3"
 	"github.com/jmoiron/sqlx"
+	_ "github.com/mattn/go-sqlite3"
 )
 
 const (
-	users = "users"
+	usersTable      = "users"
+	userStatesTable = "user_states"
 )
 
 func NewSqliteDB(path string) (*sqlx.DB, error) {

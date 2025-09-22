@@ -1,6 +1,11 @@
 package repository
 
-import "github.com/jmoiron/sqlx"
+import (
+	"fmt"
+	"telegram-bot-sleep/internal/models"
+
+	"github.com/jmoiron/sqlx"
+)
 
 type AuthSqlite struct {
 	db *sqlx.DB
@@ -8,4 +13,177 @@ type AuthSqlite struct {
 
 func NewAuthSqlite(db *sqlx.DB) *AuthSqlite {
 	return &AuthSqlite{db: db}
+}
+
+func (a *AuthSqlite) GetTelegramById(telegramID int64) (models.User, error) {
+	var user models.User
+	query := fmt.Sprintf("SELECT * FROM %s WHERE user_id=$1", usersTable)
+	if err := a.db.Get(&user, query, telegramID); err != nil {
+		return models.User{}, err
+	}
+	return user, nil
+}
+
+func (a *AuthSqlite) NewUser(userId int64, stepAskName string) error {
+	var num int
+	query := fmt.Sprintf("INSERT INTO %s (user_id, step) VALUES ($1, $2) RETURNING 1", userStatesTable)
+	if err := a.db.Get(&num, query, userId, stepAskName); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (a *AuthSqlite) IsRegistering(userId int64) bool {
+	var count int
+	query := fmt.Sprintf("SELECT COUNT(1) FROM %s WHERE user_id = $1", userStatesTable)
+	err := a.db.Get(&count, query, userId)
+	if err != nil {
+		return false
+	}
+	return count > 0
+}
+
+func (a *AuthSqlite) GetStepReg(userId int64) (string, error) {
+	var step string
+	query := fmt.Sprintf("SELECT step FROM %s WHERE user_id=$1", userStatesTable)
+	err := a.db.Get(&step, query, userId)
+	return step, err
+}
+
+//-----------------------------------------------
+
+func (a *AuthSqlite) SetName(userId int64, step string, name string) error {
+	tx, err := a.db.Begin()
+	if err != nil {
+		return err
+	}
+
+	var num int
+	query := fmt.Sprintf("UPDATE %s SET step=$1, user_name=$2 WHERE user_id=$3 RETURNING 1", userStatesTable)
+	row := tx.QueryRow(query, step, name, userId)
+	if err := row.Scan(&num); err != nil {
+		tx.Rollback()
+		return err
+	}
+	return tx.Commit()
+}
+
+func (a *AuthSqlite) SetGender(userId int64, step string, gender string) error {
+	tx, err := a.db.Begin()
+	if err != nil {
+		return err
+	}
+
+	var num int
+	query := fmt.Sprintf("UPDATE %s SET step=$1, gender=$2 WHERE user_id=$3 RETURNING 1", userStatesTable)
+	row := tx.QueryRow(query, step, gender, userId)
+	if err := row.Scan(&num); err != nil {
+		tx.Rollback()
+		return err
+	}
+	return tx.Commit()
+}
+
+func (a *AuthSqlite) SetAge(userId int64, step string, age int) error {
+	tx, err := a.db.Begin()
+	if err != nil {
+		return err
+	}
+
+	var num int
+	query := fmt.Sprintf("UPDATE %s SET step=$1, age=$2 WHERE user_id=$3 RETURNING 1", userStatesTable)
+	row := tx.QueryRow(query, step, age, userId)
+	if err := row.Scan(&num); err != nil {
+		tx.Rollback()
+		return err
+	}
+	return tx.Commit()
+}
+
+func (a *AuthSqlite) SetZone(userId int64, step string, timeZone int) error {
+	tx, err := a.db.Begin()
+	if err != nil {
+		return err
+	}
+
+	var num int
+	query := fmt.Sprintf("UPDATE %s SET step=$1, timezone=$2 WHERE user_id=$3 RETURNING 1", userStatesTable)
+	row := tx.QueryRow(query, step, timeZone, userId)
+	if err := row.Scan(&num); err != nil {
+		tx.Rollback()
+		return err
+	}
+	return tx.Commit()
+}
+
+func (a *AuthSqlite) SetWakeUpAt(userId int64, step string, wakeUpAt int) error {
+	tx, err := a.db.Begin()
+	if err != nil {
+		return err
+	}
+
+	var num int
+	query := fmt.Sprintf("UPDATE %s SET step=$1, wakeup_at=$2 WHERE user_id=$3 RETURNING 1", userStatesTable)
+	row := tx.QueryRow(query, step, wakeUpAt, userId)
+	if err := row.Scan(&num); err != nil {
+		tx.Rollback()
+		return err
+	}
+	return tx.Commit()
+}
+
+func (a *AuthSqlite) SetNewUser(userId int64) error {
+	var user models.User
+
+	query := fmt.Sprintf("SELECT user_id, user_name, gender, age, timezone, wakeup_at FROM %s WHERE user_id=$1", userStatesTable)
+	if err := a.db.Get(&user, query, userId); err != nil {
+		return err
+	}
+
+	tx, err := a.db.Begin()
+	if err != nil {
+		return err
+	}
+	var num int
+
+	query = fmt.Sprintf("DELETE FROM %s WHERE user_id=$1 RETURNING 1", userStatesTable)
+	row := tx.QueryRow(query, userId)
+	if err := row.Scan(&num); err != nil {
+		tx.Rollback()
+		return err
+	}
+
+	query = fmt.Sprintf("INSERT INTO %s (user_id, user_name, gender, age, timezone, wakeup_at) VALUES ($1, $2, $3, $4, $5, $6) RETURNING 1", usersTable)
+	row = tx.QueryRow(query, user.User_id, user.Name, user.Gender, user.Age, user.Timezone, user.WakeupAt)
+	if err := row.Scan(&num); err != nil {
+		tx.Rollback()
+		return err
+	}
+
+	return tx.Commit()
+}
+
+//-----------------------
+
+func (a *AuthSqlite) DeleteUser(userId int64) error {
+	tx, err := a.db.Begin()
+	if err != nil {
+		return err
+	}
+	var num int
+
+	query := fmt.Sprintf("DELETE FROM %s WHERE user_id=$1", usersTable)
+	row := tx.QueryRow(query, userId)
+	if err := row.Scan(&num); err != nil && err.Error() != "sql: no rows in result set"{
+		tx.Rollback()
+		return err
+	}
+
+	query = fmt.Sprintf("DELETE FROM %s WHERE user_id=$1", userStatesTable)
+	row = tx.QueryRow(query, userId)
+	if err := row.Scan(&num); err != nil && err.Error() != "sql: no rows in result set" {
+		tx.Rollback()
+		return err
+	}
+	return tx.Commit()
 }
