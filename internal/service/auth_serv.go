@@ -144,6 +144,15 @@ func (a *AuthService) HandleRegistration(update *tgbotapi.Update) error {
 			return err
 		}
 		resp := tgbotapi.NewMessage(update.Message.Chat.ID, "Отлично! Вы успешно зарегистрировались")
+		resp.ReplyMarkup = tgbotapi.NewReplyKeyboard(
+			tgbotapi.NewKeyboardButtonRow(
+				tgbotapi.NewKeyboardButton("Заполнить дневник сна"),
+				tgbotapi.NewKeyboardButton("U1F4CA Получить отчёт"),
+			),
+			tgbotapi.NewKeyboardButtonRow(
+				tgbotapi.NewKeyboardButton("Настройки"),
+			),
+		)
 		a.bot.Send(resp)
 		return nil
 	}
