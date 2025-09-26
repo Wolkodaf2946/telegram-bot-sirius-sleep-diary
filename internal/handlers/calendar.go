@@ -2,14 +2,38 @@ package bot
 
 import (
 	"fmt"
+	"net/http"
+	"regexp"
+	"strconv"
+	"strings"
+	"telegram-bot-sleep/internal/models"
 	"time"
 
 	tgbotapi "github.com/go-telegram-bot-api/telegram-bot-api/v5"
 )
 
 func (h *Handler) handleCalendar(update *tgbotapi.Update) {
-	msg := tgbotapi.NewMessage(update.Message.Chat.ID, "За какой день вы хотите ввести данные?")
+	msg := tgbotapi.NewMessage(update.CallbackQuery.Message.Chat.ID, "За какую дату вы хотите ввести данные?")
 	msg.ReplyMarkup = buildCalendar(2025, time.September)
+	h.bot.Send(msg)
+}
+
+func (h *Handler) selectingReportType(update *tgbotapi.Update) {
+	msg := tgbotapi.NewMessage(update.Message.Chat.ID, "Заполнить анкету за...")
+
+	var rows [][]tgbotapi.InlineKeyboardButton
+	reportType := tgbotapi.NewInlineKeyboardRow(
+		tgbotapi.NewInlineKeyboardButtonData("предыдущую ночь", "night"),
+		tgbotapi.NewInlineKeyboardButtonData("предыдущий день", "day"),
+	)
+	rows = append(rows, reportType)
+
+	msg.ReplyMarkup = tgbotapi.NewRemoveKeyboard(true)
+	msg.ReplyMarkup = tgbotapi.InlineKeyboardMarkup{InlineKeyboard: rows}
+	if err := h.services.SetUserState(update.Message.From.ID, "1st stage of the report"); err != nil {
+		newErrorResponse(h, http.StatusInternalServerError, err.Error(), update.Message.Chat.ID, true)
+		return
+	}
 	h.bot.Send(msg)
 }
 
@@ -91,4 +115,127 @@ func buildCalendar(year int, month time.Month) tgbotapi.InlineKeyboardMarkup {
 	}
 
 	return tgbotapi.InlineKeyboardMarkup{InlineKeyboard: rows}
+}
+
+func (h *Handler) handleCallbackQuery(update *tgbotapi.Update) {
+	callback := tgbotapi.NewCallback(update.CallbackQuery.ID, "")
+	if _, err := h.bot.Request(callback); err != nil {
+		newErrorResponse(h, http.StatusInternalServerError, fmt.Sprintf("Ошибка ответа на callback: %s", err), update.CallbackQuery.Message.Chat.ID, true)
+		return
+	}
+
+	query := update.CallbackQuery
+	data := query.Data
+	// если просто пустая кнопка-заглушка
+	if data == "ignore" {
+		return
+	}
+
+	if strings.HasPrefix(data, "prev_") || strings.HasPrefix(data, "next_") {
+		parts := strings.Split(data, "_")
+		if len(parts) != 3 {
+			return
+		}
+
+		direction := parts[0] // prev или next
+		year, err := strconv.Atoi(parts[1])
+		if err != nil {
+			newErrorResponse(h, http.StatusInternalServerError, err.Error(), update.CallbackQuery.Message.Chat.ID, true)
+			return
+		}
+		monthInt, err := strconv.Atoi(parts[2])
+		if err != nil {
+			newErrorResponse(h, http.StatusInternalServerError, err.Error(), update.CallbackQuery.Message.Chat.ID, true)
+			return
+		}
+		month := time.Month(monthInt)
+
+		// валидация для последнего месяца (наступил ли)
+		now := time.Now().Month()
+
+		// корректируем месяц
+		switch direction {
+		case "prev":
+			nmonth := month - 1
+			if nmonth == now {
+				return
+			}
+			month--
+			if month < time.January {
+				month = time.December
+				year--
+			}
+		case "next":
+			if month == now {
+				return
+			}
+			month++
+			if month > time.December {
+				month = time.January
+				year++
+			}
+		}
+
+		// строим новый календарь
+		markup := buildCalendar(year, month)
+
+		// обновляем сообщение
+		edit := tgbotapi.NewEditMessageReplyMarkup(
+			query.Message.Chat.ID,
+			query.Message.MessageID,
+			markup,
+		)
+		h.bot.Send(edit)
+
+		return
+	}
+
+	if data == "night" {
+		if err := h.services.SetUserState(query.Message.Chat.ID, models.SecondNightStage); err != nil {
+			newErrorResponse(h, http.StatusInternalServerError, err.Error(), query.Message.Chat.ID, true)
+			return
+		}
+		h.handleCalendar(update)
+	} else if data == "day" {
+		if err := h.services.SetUserState(query.Message.Chat.ID, "2sd stage of the day report"); err != nil {
+			newErrorResponse(h, http.StatusInternalServerError, err.Error(), query.Message.Chat.ID, true)
+			return
+		}
+		h.handleCalendar(update)
+	}
+
+	// если дата выбрана (например, 2025-09-23)
+	matched, err := regexp.MatchString(`\d{4}-\d{2}-\d{2}`, data)
+	if err != nil {
+		newErrorResponse(h, http.StatusInternalServerError, err.Error(), update.CallbackQuery.Message.Chat.ID, true)
+		return
+	}
+
+	if matched {
+		state, err := h.services.GetUserState(update.CallbackQuery.Message.Chat.ID)
+		if err != nil {
+			newErrorResponse(h, http.StatusInternalServerError, err.Error(), update.CallbackQuery.Message.Chat.ID, true)
+			return
+		}
+
+		if state == "2sd stage of the night report" {
+			if err := h.services.SetDateNightReport(update.CallbackQuery.Message.Chat.ID, data); err != nil {
+				newErrorResponse(h, http.StatusInternalServerError, err.Error(), update.CallbackQuery.Message.Chat.ID, true)
+				return
+			}
+			resp := tgbotapi.NewMessage(update.CallbackQuery.Message.Chat.ID, "Создался ночной отчёт за: "+data)
+			h.bot.Send(resp)
+			resp = tgbotapi.NewMessage(update.CallbackQuery.Message.Chat.ID, "Во сколько вы легли в постель? Укажите время в виде HH-MM")
+			resp.ReplyMarkup = tgbotapi.NewRemoveKeyboard(true)
+			h.bot.Send(resp)
+			return
+		} else if state == "2sd stage of the day report" {
+			newErrorResponse(h, http.StatusInternalServerError, "it's still a stub.", update.CallbackQuery.Message.Chat.ID, true)
+			return
+		} else {
+			newErrorResponse(h, http.StatusInternalServerError, "couldn't recognize what action the user is performing", update.CallbackQuery.Message.Chat.ID, true)
+			return
+		}
+
+	}
 }

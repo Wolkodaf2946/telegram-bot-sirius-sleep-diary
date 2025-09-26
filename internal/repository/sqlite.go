@@ -8,8 +8,12 @@ import (
 )
 
 const (
-	usersTable      = "users"
-	userStatesTable = "user_states"
+	usersTable              = "users"
+	userStatesTable         = "user_states"
+	dayReportsTable         = "day_reports"
+	dayReportsStatesTable   = "day_states"
+	nightReportsTable       = "night_reports"
+	nightReportsStatesTable = "night_states"
 )
 
 func NewSqliteDB(path string) (*sqlx.DB, error) {

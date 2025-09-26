@@ -15,16 +15,7 @@ func (h *Handler) handleStart(update *tgbotapi.Update) {
 	}
 	if ok {
 		resp := tgbotapi.NewMessage(update.Message.Chat.ID, fmt.Sprintf("Рад приветствовать, %s! Регистрация уже пройдена", user.Name))
-
-		resp.ReplyMarkup = tgbotapi.NewReplyKeyboard(
-			tgbotapi.NewKeyboardButtonRow(
-				tgbotapi.NewKeyboardButton("📝 Заполнить дневник сна"),
-				tgbotapi.NewKeyboardButton("📊 Получить отчёт"),
-			),
-			tgbotapi.NewKeyboardButtonRow(
-				tgbotapi.NewKeyboardButton("⚙ Настройки"),
-			),
-		)
+		createKeyboard(&resp)
 
 		h.bot.Send(resp)
 		return
@@ -51,4 +42,18 @@ func (h *Handler) handleDelete(update *tgbotapi.Update) {
 	resp := tgbotapi.NewMessage(update.Message.Chat.ID, "До свидания!")
 	resp.ReplyMarkup = tgbotapi.NewRemoveKeyboard(true)
 	h.bot.Send(resp)
+}
+
+//-------------
+
+func createKeyboard(resp *tgbotapi.MessageConfig) {
+	resp.ReplyMarkup = tgbotapi.NewReplyKeyboard(
+		tgbotapi.NewKeyboardButtonRow(
+			tgbotapi.NewKeyboardButton("Заполнить дневник сна"),
+			tgbotapi.NewKeyboardButton("Получить отчёт"),
+		),
+		tgbotapi.NewKeyboardButtonRow(
+			tgbotapi.NewKeyboardButton("Настройки"),
+		),
+	)
 }

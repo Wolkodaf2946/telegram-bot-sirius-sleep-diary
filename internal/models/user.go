@@ -11,4 +11,5 @@ type User struct {
 	Timezone           string    `db:"timezone"`
 	WakeupAt           string    `db:"wakeup_at"`
 	Creation_timestamp time.Time `db:"created"`
+	User_State         string    `db:"user_state"`
 }
