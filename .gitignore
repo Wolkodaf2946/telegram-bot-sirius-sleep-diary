@@ -1,4 +1,4 @@
 .env
 *.db
-data/.idea
-data/data.db
+data/*
+!data/.gitkeep
