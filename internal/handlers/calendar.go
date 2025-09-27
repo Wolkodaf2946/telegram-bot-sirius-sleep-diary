@@ -12,9 +12,15 @@ import (
 	tgbotapi "github.com/go-telegram-bot-api/telegram-bot-api/v5"
 )
 
-func (h *Handler) handleCalendar(update *tgbotapi.Update) {
+func (h *Handler) handleCalendar(update *tgbotapi.Update, data string) {
+	dates, err := h.services.GetDateCreateReports(update, data)
+	if err != nil {
+		newErrorResponse(h, http.StatusInternalServerError, err.Error(), update.Message.Chat.ID, true)
+		return
+	}
+
 	msg := tgbotapi.NewMessage(update.CallbackQuery.Message.Chat.ID, "За какую дату вы хотите ввести данные?")
-	msg.ReplyMarkup = buildCalendar(2025, time.September)
+	msg.ReplyMarkup = buildCalendar(2025, time.September, dates, data)
 	h.bot.Send(msg)
 }
 
@@ -37,7 +43,7 @@ func (h *Handler) selectingReportType(update *tgbotapi.Update) {
 	h.bot.Send(msg)
 }
 
-func buildCalendar(year int, month time.Month) tgbotapi.InlineKeyboardMarkup {
+func buildCalendar(year int, month time.Month, dates []time.Time, data string) tgbotapi.InlineKeyboardMarkup {
 	firstDay := time.Date(year, month, 1, 0, 0, 0, 0, time.UTC)
 	daysInMonth := time.Date(year, month+1, 0, 0, 0, 0, 0, time.UTC).Day()
 
@@ -45,16 +51,23 @@ func buildCalendar(year int, month time.Month) tgbotapi.InlineKeyboardMarkup {
 	now := time.Now()
 	currentYear, currentMonth, currentDay := now.Year(), now.Month(), now.Day()
 
+	// Создаем map для быстрого поиска дат из data
+	dateMap := make(map[string]bool)
+	for _, d := range dates {
+		dateMap[d.Format("2006-01-02")] = true
+	}
+
 	var rows [][]tgbotapi.InlineKeyboardButton
 
-	// заголовок
+	// заголовок - исправляем формат callback data
 	header := tgbotapi.NewInlineKeyboardRow(
-		tgbotapi.NewInlineKeyboardButtonData("<<<", fmt.Sprintf("prev_%d_%d", year, month)),
+		tgbotapi.NewInlineKeyboardButtonData("<<<", fmt.Sprintf("prev_%s_%d_%d", data, year, int(month))),
 		tgbotapi.NewInlineKeyboardButtonData(firstDay.Format("January 2006"), "ignore"),
-		tgbotapi.NewInlineKeyboardButtonData(">>>", fmt.Sprintf("next_%d_%d", year, month)),
+		tgbotapi.NewInlineKeyboardButtonData(">>>", fmt.Sprintf("next_%s_%d_%d", data, year, int(month))),
 	)
 	rows = append(rows, header)
 
+	// остальной код функции остается без изменений...
 	// строка с днями недели (Пн–Вс)
 	daysOfWeek := []string{"Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"}
 	var dowRow []tgbotapi.InlineKeyboardButton
@@ -76,6 +89,7 @@ func buildCalendar(year int, month time.Month) tgbotapi.InlineKeyboardMarkup {
 
 	for d := 1; d <= daysInMonth; d++ {
 		date := time.Date(year, month, d, 0, 0, 0, 0, time.UTC)
+		dateStr := date.Format("2006-01-02")
 
 		// Проверяем, является ли день будущим
 		isFuture := false
@@ -88,14 +102,19 @@ func buildCalendar(year int, month time.Month) tgbotapi.InlineKeyboardMarkup {
 		}
 
 		var btn tgbotapi.InlineKeyboardButton
-		if isFuture {
+		
+		// Проверяем, есть ли дата в слайсе data
+		if dateMap[dateStr] {
+			// Дата найдена в data - отображаем галочку и ставим "ignore"
+			btn = tgbotapi.NewInlineKeyboardButtonData("✅", "ignore")
+		} else if isFuture {
 			// Будущий день - отображаем как пробел и игнорируем нажатия
 			btn = tgbotapi.NewInlineKeyboardButtonData(" ", "ignore")
 		} else {
 			// Прошедший или текущий день - активная кнопка
 			btn = tgbotapi.NewInlineKeyboardButtonData(
 				fmt.Sprintf("%d", d),
-				date.Format("2006-01-02"),
+				dateStr,
 			)
 		}
 
@@ -131,19 +150,21 @@ func (h *Handler) handleCallbackQuery(update *tgbotapi.Update) {
 		return
 	}
 
+	// Обработка навигации по календарю (prev_ или next_)
 	if strings.HasPrefix(data, "prev_") || strings.HasPrefix(data, "next_") {
 		parts := strings.Split(data, "_")
-		if len(parts) != 3 {
+		if len(parts) != 4 { // теперь 4 части: direction, data, year, month
 			return
 		}
 
 		direction := parts[0] // prev или next
-		year, err := strconv.Atoi(parts[1])
+		reportType := parts[1] // day или night
+		year, err := strconv.Atoi(parts[2])
 		if err != nil {
 			newErrorResponse(h, http.StatusInternalServerError, err.Error(), update.CallbackQuery.Message.Chat.ID, true)
 			return
 		}
-		monthInt, err := strconv.Atoi(parts[2])
+		monthInt, err := strconv.Atoi(parts[3])
 		if err != nil {
 			newErrorResponse(h, http.StatusInternalServerError, err.Error(), update.CallbackQuery.Message.Chat.ID, true)
 			return
@@ -176,8 +197,15 @@ func (h *Handler) handleCallbackQuery(update *tgbotapi.Update) {
 			}
 		}
 
-		// строим новый календарь
-		markup := buildCalendar(year, month)
+		// Получаем актуальные даты для этого типа отчета
+		dates, err := h.services.GetDateCreateReports(update, reportType)
+		if err != nil {
+			newErrorResponse(h, http.StatusInternalServerError, err.Error(), update.CallbackQuery.Message.Chat.ID, true)
+			return
+		}
+
+		// строим новый календарь с актуальными данными
+		markup := buildCalendar(year, month, dates, reportType)
 
 		// обновляем сообщение
 		edit := tgbotapi.NewEditMessageReplyMarkup(
@@ -195,13 +223,13 @@ func (h *Handler) handleCallbackQuery(update *tgbotapi.Update) {
 			newErrorResponse(h, http.StatusInternalServerError, err.Error(), query.Message.Chat.ID, true)
 			return
 		}
-		h.handleCalendar(update)
+		h.handleCalendar(update, data)
 	} else if data == "day" {
 		if err := h.services.SetUserState(query.Message.Chat.ID, "2sd stage of the day report"); err != nil {
 			newErrorResponse(h, http.StatusInternalServerError, err.Error(), query.Message.Chat.ID, true)
 			return
 		}
-		h.handleCalendar(update)
+		h.handleCalendar(update, data)
 	}
 
 	// если дата выбрана (например, 2025-09-23)
@@ -225,7 +253,7 @@ func (h *Handler) handleCallbackQuery(update *tgbotapi.Update) {
 			}
 			resp := tgbotapi.NewMessage(update.CallbackQuery.Message.Chat.ID, "Создался ночной отчёт за: "+data)
 			h.bot.Send(resp)
-			resp = tgbotapi.NewMessage(update.CallbackQuery.Message.Chat.ID, "Во сколько вы легли в постель? Укажите время в виде HH-MM")
+			resp = tgbotapi.NewMessage(update.CallbackQuery.Message.Chat.ID, "Во сколько вы легли в постель? Укажите время в виде HH:MM")
 			resp.ReplyMarkup = tgbotapi.NewRemoveKeyboard(true)
 			h.bot.Send(resp)
 			return
@@ -236,6 +264,5 @@ func (h *Handler) handleCallbackQuery(update *tgbotapi.Update) {
 			newErrorResponse(h, http.StatusInternalServerError, "couldn't recognize what action the user is performing", update.CallbackQuery.Message.Chat.ID, true)
 			return
 		}
-
 	}
 }

@@ -18,4 +18,6 @@ const (
 	EighthNightStage  = "8th night woke_up"
 	NinthNightStage   = "9th night out_bed"
 	TenthNightStage   = "10th night sleep_quality"
+
+	NilStage = "nil"
 )

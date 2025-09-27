@@ -3,6 +3,7 @@ package service
 import (
 	"telegram-bot-sleep/internal/models"
 	"telegram-bot-sleep/internal/repository"
+	"time"
 
 	tgbotapi "github.com/go-telegram-bot-api/telegram-bot-api/v5"
 )
@@ -23,9 +24,16 @@ type Authorization interface {
 type Reports interface {
 	GetUserState(userID int64) (string, error)
 	SetUserState(userID int64, state string) error
+	GetDateCreateReports(update *tgbotapi.Update, data string) ([]time.Time, error)
 	//----
 	SetDateNightReport(userId int64, date string) error
 	SetIntoBedNightReport(update *tgbotapi.Update) error
+	SetFallAsleep(update *tgbotapi.Update) error
+	SetNightAwakenings(update *tgbotapi.Update) (int, error)
+	SetStayingAwake(update *tgbotapi.Update) error
+	SetNightWokeUp(update *tgbotapi.Update) error
+	SetNightOutBed(update *tgbotapi.Update) error
+	SetNightPoints(update *tgbotapi.Update) (string, error)
 }
 
 func NewService(repos *repository.Repository, bot *tgbotapi.BotAPI) *Service {

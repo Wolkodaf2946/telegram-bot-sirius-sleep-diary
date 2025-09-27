@@ -53,11 +53,7 @@ CREATE TABLE night_reports (
     fall_asleep TIMESTAMP,
 
     night_awakenings INT,
-    staying_awake INT CHECK(
-        (night_awakenings > 0 AND staying_awake IS NOT NULL) OR 
-        (night_awakenings = 0 AND staying_awake IS NULL) OR
-        (night_awakenings IS NULL AND staying_awake IS NULL)
-        ),
+    staying_awake INT DEFAULT 0,
 
     woke_up TIMESTAMP,
     out_bed TIMESTAMP,
@@ -75,11 +71,7 @@ CREATE TABLE night_states (
     fall_asleep TIMESTAMP,
 
     night_awakenings INT,
-    staying_awake INT CHECK(
-        (night_awakenings > 0 AND staying_awake IS NOT NULL) OR 
-        (night_awakenings = 0 AND staying_awake IS NULL) OR
-        (night_awakenings IS NULL AND staying_awake IS NULL)
-        ),
+    staying_awake INT DEFAULT 0,
 
     woke_up TIMESTAMP,
     out_bed TIMESTAMP,

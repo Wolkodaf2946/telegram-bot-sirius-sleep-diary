@@ -16,8 +16,8 @@ func NewReportsSqlite(db *sqlx.DB) *ReportsSqlite {
 	return &ReportsSqlite{db: db}
 }
 
-//-------------------------------------
-func(r *ReportsSqlite) GetUserState(userID int64) (string, error) {
+// -------------------------------------
+func (r *ReportsSqlite) GetUserState(userID int64) (string, error) {
 	var state string
 	query := fmt.Sprintf("SELECT user_state FROM %s WHERE user_id=$1", usersTable)
 	if err := r.db.Get(&state, query, userID); err != nil {
@@ -26,7 +26,7 @@ func(r *ReportsSqlite) GetUserState(userID int64) (string, error) {
 	return state, nil
 }
 
-func(r *ReportsSqlite) SetUserState(userID int64, state string) error {
+func (r *ReportsSqlite) SetUserState(userID int64, state string) error {
 	var num int
 	query := fmt.Sprintf("UPDATE %s SET user_state=$1 WHERE user_id=$2 RETURNING 1", usersTable)
 	if err := r.db.Get(&num, query, state, userID); err != nil {
@@ -34,21 +34,70 @@ func(r *ReportsSqlite) SetUserState(userID int64, state string) error {
 	}
 	return nil
 }
+
+func (r *ReportsSqlite) GetDateCreateDaysReports(userId int64) ([]time.Time, error) {
+	return []time.Time{}, fmt.Errorf("this is a stub")
+}
+
+func (r *ReportsSqlite) GetDateCreateNightsReports(userId int64) ([]time.Time, error) {
+	var dates []time.Time
+	query := fmt.Sprintf("SELECT date_report FROM %s WHERE user_id=$1", nightReportsTable)
+	if err := r.db.Select(&dates, query, userId); err != nil {
+		return []time.Time{}, err
+	}
+	return dates, nil
+}
+
+func (r *ReportsSqlite) GetTimeIntoBed(userId int64, date time.Time) (time.Time, error) {
+	var timing time.Time
+	query := fmt.Sprintf("SELECT into_bed FROM %s WHERE user_id=$1 AND date_report=$2", nightReportsStatesTable)
+	if err := r.db.Get(&timing, query, userId, date); err != nil {
+		return time.Time{}, err
+	}
+	return timing, nil
+}
+
+func (r *ReportsSqlite) GetTimeFallAsleep(userId int64, date time.Time) (time.Time, error) {
+	var timing time.Time
+	query := fmt.Sprintf("SELECT fall_asleep FROM %s WHERE user_id=$1 AND date_report=$2", nightReportsStatesTable)
+	if err := r.db.Get(&timing, query, userId, date); err != nil {
+		return time.Time{}, err
+	}
+	return timing, nil
+}
+
+func (r *ReportsSqlite) GetTimeWokeUp(userId int64, date time.Time) (time.Time, error) {
+	var timing time.Time
+	query := fmt.Sprintf("SELECT woke_up FROM %s WHERE user_id=$1 AND date_report=$2", nightReportsStatesTable)
+	if err := r.db.Get(&timing, query, userId, date); err != nil {
+		return time.Time{}, err
+	}
+	return timing, nil
+}
+
 //-------------------------------------
 
 func (r *ReportsSqlite) SetDateNightReport(userId int64, date time.Time) error {
+	tx, err := r.db.Begin()
+	if err != nil {
+		return err
+	}
+
 	var num int
 	query := fmt.Sprintf("INSERT INTO %s (user_id, date_report) VALUES ($1, $2) RETURNING 1", nightReportsStatesTable)
-
-	if err := r.db.Get(&num, query, userId, date); err != nil {
+	row := tx.QueryRow(query, userId, date)
+	if err := row.Scan(&num); err != nil {
+		tx.Rollback()
 		return err
 	}
 
 	query = fmt.Sprintf("UPDATE %s SET user_state = $1 WHERE user_id=$2 RETURNING 1", usersTable)
-	if err := r.db.Get(&num, query, models.ThirdNightStage, userId); err != nil {
+	row = tx.QueryRow(query, models.ThirdNightStage, userId)
+	if err := row.Scan(&num); err != nil {
+		tx.Rollback()
 		return err
 	}
-	return nil
+	return tx.Commit()
 }
 
 func (r *ReportsSqlite) GetDateLastNightReport(userId int64) (time.Time, error) {
@@ -60,3 +109,209 @@ func (r *ReportsSqlite) GetDateLastNightReport(userId int64) (time.Time, error) 
 	return date, nil
 }
 
+func (r *ReportsSqlite) SetIntoBedNightReport(userId int64, timeIntoBed time.Time, date time.Time) error {
+	tx, err := r.db.Begin()
+	if err != nil {
+		return err
+	}
+
+	var num int
+	query := fmt.Sprintf("UPDATE %s SET into_bed=$1 WHERE user_id=$2 AND date_report=$3 RETURNING 1", nightReportsStatesTable)
+	row := tx.QueryRow(query, timeIntoBed, userId, date)
+	if err := row.Scan(&num); err != nil {
+		tx.Rollback()
+		return err
+	}
+	query = fmt.Sprintf("UPDATE %s SET user_state = $1 WHERE user_id=$2 RETURNING 1", usersTable)
+	row = tx.QueryRow(query, models.FourthNightStage, userId)
+	if err := row.Scan(&num); err != nil {
+		tx.Rollback()
+		return err
+	}
+	return tx.Commit()
+}
+
+func (r *ReportsSqlite) SetFallAsleep(userId int64, timeFallAsleep time.Time, date time.Time) error {
+	tx, err := r.db.Begin()
+	if err != nil {
+		return err
+	}
+
+	var num int
+	query := fmt.Sprintf("UPDATE %s SET fall_asleep=$1 WHERE user_id=$2 AND date_report=$3 RETURNING 1", nightReportsStatesTable)
+	row := tx.QueryRow(query, timeFallAsleep, userId, date)
+	if err := row.Scan(&num); err != nil {
+		tx.Rollback()
+		return err
+	}
+
+	query = fmt.Sprintf("UPDATE %s SET user_state = $1 WHERE user_id=$2 RETURNING 1", usersTable)
+	row = tx.QueryRow(query, models.FifthNightStage, userId)
+	if err := row.Scan(&num); err != nil {
+		tx.Rollback()
+		return err
+	}
+	return tx.Commit()
+}
+
+func (r *ReportsSqlite) SetNightAwakenings(userId int64, quantity int, date time.Time) error {
+	tx, err := r.db.Begin()
+	if err != nil {
+		return err
+	}
+
+	var num int
+	query := fmt.Sprintf("UPDATE %s SET night_awakenings=$1 WHERE user_id=$2 AND date_report=$3 RETURNING 1", nightReportsStatesTable)
+	row := tx.QueryRow(query, quantity, userId, date)
+	if err := row.Scan(&num); err != nil {
+		tx.Rollback()
+		return err
+	}
+	if quantity == 0 {
+		query = fmt.Sprintf("UPDATE %s SET user_state = $1 WHERE user_id=$2 RETURNING 1", usersTable)
+		row = tx.QueryRow(query, models.SeventhNightStage, userId)
+		if err := row.Scan(&num); err != nil {
+			tx.Rollback()
+			return err
+		}
+	} else {
+		query = fmt.Sprintf("UPDATE %s SET user_state = $1 WHERE user_id=$2 RETURNING 1", usersTable)
+		row = tx.QueryRow(query, models.SixthNightStage, userId)
+		if err := row.Scan(&num); err != nil {
+			tx.Rollback()
+			return err
+		}
+	}
+	return tx.Commit()
+}
+
+func (r *ReportsSqlite) SetStayingAwake(userId int64, quantity int, date time.Time) error {
+	tx, err := r.db.Begin()
+	if err != nil {
+		return err
+	}
+
+	var num int
+	query := fmt.Sprintf("UPDATE %s SET staying_awake=$1 WHERE user_id=$2 AND date_report=$3 RETURNING 1", nightReportsStatesTable)
+	row := tx.QueryRow(query, quantity, userId, date)
+	if err := row.Scan(&num); err != nil {
+		tx.Rollback()
+		return err
+	}
+
+	query = fmt.Sprintf("UPDATE %s SET user_state = $1 WHERE user_id=$2 RETURNING 1", usersTable)
+	row = tx.QueryRow(query, models.SeventhNightStage, userId)
+	if err := row.Scan(&num); err != nil {
+		tx.Rollback()
+		return err
+	}
+	return tx.Commit()
+}
+
+func (r *ReportsSqlite) SetNightWokeUp(userId int64, timeWokeUp time.Time, date time.Time) error {
+	tx, err := r.db.Begin()
+	if err != nil {
+		return err
+	}
+
+	var num int
+	query := fmt.Sprintf("UPDATE %s SET woke_up=$1 WHERE user_id=$2 AND date_report=$3 RETURNING 1", nightReportsStatesTable)
+	row := tx.QueryRow(query, timeWokeUp, userId, date)
+	if err := row.Scan(&num); err != nil {
+		tx.Rollback()
+		return err
+	}
+
+	query = fmt.Sprintf("UPDATE %s SET user_state = $1 WHERE user_id=$2 RETURNING 1", usersTable)
+	row = tx.QueryRow(query, models.EighthNightStage, userId)
+	if err := row.Scan(&num); err != nil {
+		tx.Rollback()
+		return err
+	}
+	return tx.Commit()
+}
+
+func (r *ReportsSqlite) SetNightOutBed(userId int64, timeOutBed time.Time, date time.Time) error {
+	tx, err := r.db.Begin()
+	if err != nil {
+		return err
+	}
+
+	var num int
+	query := fmt.Sprintf("UPDATE %s SET out_bed=$1 WHERE user_id=$2 AND date_report=$3 RETURNING 1", nightReportsStatesTable)
+	row := tx.QueryRow(query, timeOutBed, userId, date)
+	if err := row.Scan(&num); err != nil {
+		tx.Rollback()
+		return err
+	}
+
+	query = fmt.Sprintf("UPDATE %s SET user_state = $1 WHERE user_id=$2 RETURNING 1", usersTable)
+	row = tx.QueryRow(query, models.NinthNightStage, userId)
+	if err := row.Scan(&num); err != nil {
+		tx.Rollback()
+		return err
+	}
+	return tx.Commit()
+}
+
+func (r *ReportsSqlite) SetNightPoints(userId int64, score int, date time.Time) error {
+	tx, err := r.db.Begin()
+	if err != nil {
+		return err
+	}
+
+	var num int
+	query := fmt.Sprintf("UPDATE %s SET sleep_quality=$1 WHERE user_id=$2 AND date_report=$3 RETURNING 1", nightReportsStatesTable)
+	row := tx.QueryRow(query, score, userId, date)
+	if err := row.Scan(&num); err != nil {
+		tx.Rollback()
+		return err
+	}
+
+	return tx.Commit()
+}
+
+func (r *ReportsSqlite) CreateNightReport(userId int64, date time.Time) error {
+	tx, err := r.db.Begin()
+	if err != nil {
+		return err
+	}
+	var nightReport models.NightReport
+	query := fmt.Sprintf("SELECT user_id, into_bed, fall_asleep, night_awakenings, staying_awake, woke_up, out_bed, sleep_quality, date_report FROM %s WHERE user_id=$1 AND date_report=$2", nightReportsStatesTable)
+	row := tx.QueryRow(query, userId, date)
+	if err := row.Scan(
+		&nightReport.User_id,
+		&nightReport.Into_bed,
+		&nightReport.Fall_asleep,
+		&nightReport.Night_awakenings,
+		&nightReport.Staying_awake,
+		&nightReport.Woke_up,
+		&nightReport.Out_bed,
+		&nightReport.Sleep_quality,
+		&nightReport.Date_report,
+	); err != nil {
+		tx.Rollback()
+		return err
+	}
+
+	var num int
+	query = fmt.Sprintf("INSERT INTO %s (user_id, into_bed, fall_asleep, night_awakenings, staying_awake, woke_up, out_bed, sleep_quality, date_report) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING 1", nightReportsTable)
+	row = tx.QueryRow(query, nightReport.User_id, nightReport.Into_bed, nightReport.Fall_asleep, nightReport.Night_awakenings, nightReport.Staying_awake, nightReport.Woke_up, nightReport.Out_bed, nightReport.Sleep_quality, nightReport.Date_report)
+	if err := row.Scan(&num); err != nil {
+		tx.Rollback()
+		return err
+	}
+	query = fmt.Sprintf("UPDATE %s SET user_state = $1 WHERE user_id=$2 RETURNING 1", usersTable)
+	row = tx.QueryRow(query, models.NilStage, userId)
+	if err := row.Scan(&num); err != nil {
+		tx.Rollback()
+		return err
+	}
+	query = fmt.Sprintf("DELETE FROM %s WHERE user_id=$1 AND date_report=$2 RETURNING 1", nightReportsStatesTable)
+	row = tx.QueryRow(query, userId, date)
+	if err := row.Scan(&num); err != nil {
+		tx.Rollback()
+		return err
+	}
+	return tx.Commit()
+}

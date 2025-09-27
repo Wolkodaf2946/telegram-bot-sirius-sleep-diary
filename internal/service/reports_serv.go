@@ -1,6 +1,8 @@
 package service
 
 import (
+	"fmt"
+	"strconv"
 	"telegram-bot-sleep/internal/repository"
 	"time"
 
@@ -16,7 +18,7 @@ func NewReportsService(repo repository.Reports, bot *tgbotapi.BotAPI) *ReportsSe
 	return &ReportsService{repo: repo, bot: bot}
 }
 
-//-----
+// -----
 func (r *ReportsService) GetUserState(userID int64) (string, error) {
 	return r.repo.GetUserState(userID)
 }
@@ -24,7 +26,19 @@ func (r *ReportsService) GetUserState(userID int64) (string, error) {
 func (r *ReportsService) SetUserState(userID int64, state string) error {
 	return r.repo.SetUserState(userID, state)
 }
-//-----
+
+func (r *ReportsService) GetDateCreateReports(update *tgbotapi.Update, data string) ([]time.Time, error) {
+	switch data {
+	case "day":
+		return r.repo.GetDateCreateDaysReports(update.CallbackQuery.Message.Chat.ID)
+	case "night":
+		return r.repo.GetDateCreateNightsReports(update.CallbackQuery.Message.Chat.ID)
+	default:
+		return []time.Time{}, fmt.Errorf("invalid data")
+	}
+}
+
+//---------------------------------------------------------------
 
 func (r *ReportsService) SetDateNightReport(userId int64, date string) error {
 	newDateFormat, err := stringToTime(date)
@@ -46,7 +60,7 @@ func (r *ReportsService) SetIntoBedNightReport(update *tgbotapi.Update) error {
 		return err
 	}
 
-	if err := r.repo.SetIntoBedNightReport(update.Message.From.ID ,timeIntoBed); err != nil {
+	if err := r.repo.SetIntoBedNightReport(update.Message.From.ID, timeIntoBed, date); err != nil {
 		return err
 	}
 	return nil
@@ -54,32 +68,177 @@ func (r *ReportsService) SetIntoBedNightReport(update *tgbotapi.Update) error {
 
 //-----
 
+func (r *ReportsService) SetFallAsleep(update *tgbotapi.Update) error {
+	date, err := r.repo.GetDateLastNightReport(update.Message.From.ID)
+	if err != nil {
+		return err
+	}
+	timeFallAsleep, err := createBedTimeSimple(date, update.Message.Text)
+	if err != nil {
+		return err
+	}
+
+	intoBed, err := r.repo.GetTimeIntoBed(update.Message.From.ID, date)
+	if err != nil {
+		return err
+	}
+
+	if intoBed.After(timeFallAsleep) {
+		return fmt.Errorf("the set time cannot be set")
+	}
+
+	if err := r.repo.SetFallAsleep(update.Message.From.ID, timeFallAsleep, date); err != nil {
+		return err
+	}
+	return nil
+}
+
+//-----
+
+func (r *ReportsService) SetNightAwakenings(update *tgbotapi.Update) (int, error) {
+	date, err := r.repo.GetDateLastNightReport(update.Message.From.ID)
+	if err != nil {
+		return -1, err
+	}
+
+	count, err := strconv.Atoi(update.Message.Text)
+	if err != nil {
+		return -1, fmt.Errorf("it is impossible to recognize the number of night awakenings")
+	}
+	if count < 0 || count > 15 {
+		return -1, fmt.Errorf("incorrect number entered")
+	}
+	if err := r.repo.SetNightAwakenings(update.Message.From.ID, count, date); err != nil {
+		return -1, err
+	}
+	return count, nil
+}
+
+//-----
+
+func (r *ReportsService) SetStayingAwake(update *tgbotapi.Update) error {
+	date, err := r.repo.GetDateLastNightReport(update.Message.From.ID)
+	if err != nil {
+		return err
+	}
+
+	count, err := strconv.Atoi(update.Message.Text)
+	if err != nil {
+		return fmt.Errorf("it is impossible to recognize the number of minutes of nighttime awakenings")
+	}
+	if count < 1 || count > 1440 {
+		return fmt.Errorf("incorrect number entered")
+	}
+
+	if err := r.repo.SetStayingAwake(update.Message.From.ID, count, date); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (r *ReportsService) SetNightWokeUp(update *tgbotapi.Update) error {
+	date, err := r.repo.GetDateLastNightReport(update.Message.From.ID)
+	if err != nil {
+		return err
+	}
+	timeWokeUp, err := createBedTimeSimple(date, update.Message.Text)
+	if err != nil {
+		return err
+	}
+
+	fallAsleep, err := r.repo.GetTimeFallAsleep(update.Message.From.ID, date)
+	if err != nil {
+		return err
+	}
+
+	if fallAsleep.After(timeWokeUp) {
+		return fmt.Errorf("the set time cannot be set")
+	}
+
+	if err := r.repo.SetNightWokeUp(update.Message.From.ID, timeWokeUp, date); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (r *ReportsService) SetNightOutBed(update *tgbotapi.Update) error {
+	date, err := r.repo.GetDateLastNightReport(update.Message.From.ID)
+	if err != nil {
+		return err
+	}
+	timeOutBed, err := createBedTimeSimple(date, update.Message.Text)
+	if err != nil {
+		return err
+	}
+
+	timeWokeUp, err := r.repo.GetTimeWokeUp(update.Message.From.ID, date)
+	if err != nil {
+		return err
+	}
+
+	if timeWokeUp.After(timeOutBed) {
+		return fmt.Errorf("the set time cannot be set")
+	}
+
+	if err := r.repo.SetNightOutBed(update.Message.From.ID, timeOutBed, date); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (r *ReportsService) SetNightPoints(update *tgbotapi.Update) (string, error) {
+	date, err := r.repo.GetDateLastNightReport(update.Message.From.ID)
+	if err != nil {
+		return "", err
+	}
+
+	count, err := strconv.Atoi(update.Message.Text)
+	if err != nil {
+		return "", fmt.Errorf("it is impossible to recognize the sleep score")
+	}
+
+	if count < 0 || count > 10 {
+		return "", fmt.Errorf("incorrect number entered")
+	}
+
+	if err := r.repo.SetNightPoints(update.Message.From.ID, count, date); err != nil {
+		return "", err
+	}
+
+	if err := r.repo.CreateNightReport(update.Message.From.ID, date); err != nil {
+		return "", err
+	}
+	return date.Format("2006-01-02"), nil
+}
+
+//---------------------------------------------------------------
+
 func stringToTime(date string) (time.Time, error) {
-    parsedTime, err := time.Parse("2006-01-02", date)
-    if err != nil {
-        return time.Time{}, nil
-    }
+	parsedTime, err := time.Parse("2006-01-02", date)
+	if err != nil {
+		return time.Time{}, err
+	}
 	return parsedTime, nil
 }
 
 func createBedTimeSimple(dayIntoBed time.Time, intoBed string) (time.Time, error) {
-    bedTime, err := time.Parse("15:04", intoBed)
-    if err != nil {
-        return time.Time{}, err
-    }
-    
-    targetDay := dayIntoBed
-    if bedTime.Hour() >= 15 {
-        targetDay = dayIntoBed.AddDate(0, 0, -1)
-    }
-    
-    return time.Date(
-        targetDay.Year(),
-        targetDay.Month(),
-        targetDay.Day(),
-        bedTime.Hour(),
-        bedTime.Minute(),
-        0, 0,
-        targetDay.Location(),
-    ), nil
+	bedTime, err := time.Parse("15:04", intoBed)
+	if err != nil {
+		return time.Time{}, fmt.Errorf("the time you specified could not be recognized")
+	}
+
+	targetDay := dayIntoBed
+	if bedTime.Hour() >= 18 {
+		targetDay = dayIntoBed.AddDate(0, 0, -1)
+	}
+
+	return time.Date(
+		targetDay.Year(),
+		targetDay.Month(),
+		targetDay.Day(),
+		bedTime.Hour(),
+		bedTime.Minute(),
+		0, 0,
+		targetDay.Location(),
+	), nil
 }

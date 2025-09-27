@@ -6,6 +6,7 @@ import (
 
 	"github.com/jmoiron/sqlx"
 )
+
 type Repository struct {
 	Authorization
 	Reports
@@ -30,15 +31,28 @@ type Authorization interface {
 type Reports interface {
 	GetUserState(userID int64) (string, error)
 	SetUserState(userID int64, state string) error
+	GetDateCreateDaysReports(userId int64) ([]time.Time, error)
+	GetDateCreateNightsReports(userId int64) ([]time.Time, error)
+	GetTimeIntoBed(userId int64, date time.Time) (time.Time, error)
+	GetTimeFallAsleep(userId int64, date time.Time) (time.Time, error)
+	GetTimeWokeUp(userId int64, date time.Time) (time.Time, error)
+
 	//----
 	SetDateNightReport(userId int64, date time.Time) error
 	GetDateLastNightReport(userId int64) (time.Time, error)
-	SetIntoBedNightReport(userId int64 ,timeIntoBed time.Time)
+	SetIntoBedNightReport(userId int64, timeIntoBed time.Time, date time.Time) error
+	SetFallAsleep(userId int64, timeFallAsleep time.Time, date time.Time) error
+	SetNightAwakenings(userId int64, quantity int, date time.Time) error
+	SetStayingAwake(userId int64, quantity int, date time.Time) error
+	SetNightWokeUp(userId int64, timeWokeUp time.Time, date time.Time) error
+	SetNightOutBed(userId int64, timeOutBed time.Time, date time.Time) error
+	SetNightPoints(userId int64, score int, date time.Time) error
+	CreateNightReport(userId int64, date time.Time) error
 }
 
 func NewRepository(db *sqlx.DB) *Repository {
 	return &Repository{
 		Authorization: NewAuthSqlite(db),
-		Reports: NewReportsSqlite(db),
+		Reports:       NewReportsSqlite(db),
 	}
 }

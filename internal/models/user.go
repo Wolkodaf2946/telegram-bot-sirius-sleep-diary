@@ -13,3 +13,15 @@ type User struct {
 	Creation_timestamp time.Time `db:"created"`
 	User_State         string    `db:"user_state"`
 }
+
+type NightReport struct {
+	User_id          int64
+	Into_bed         time.Time
+	Fall_asleep      time.Time
+	Night_awakenings int
+	Staying_awake    int
+	Woke_up          time.Time
+	Out_bed          time.Time
+	Sleep_quality    int
+	Date_report      time.Time
+}
