@@ -36,6 +36,13 @@ type Reports interface {
 	SetNightPoints(update *tgbotapi.Update) (string, error)
 	//----
 	SetDateDayReport(userId int64, date string) error
+	SetDaySleep(update *tgbotapi.Update) (bool, error)
+	SetBeginSleep(update *tgbotapi.Update) error
+	SetDurationSleep(update *tgbotapi.Update) error
+	SetPhysicalActivity(update *tgbotapi.Update) error
+	SetDrinkCaffein(update *tgbotapi.Update) (string, bool, error)
+	SetQuantityCaffein(update *tgbotapi.Update) error
+	SetLastAppointment(update *tgbotapi.Update) (string, error)
 }
 
 func NewService(repos *repository.Repository, bot *tgbotapi.BotAPI) *Service {

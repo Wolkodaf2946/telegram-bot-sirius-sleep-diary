@@ -346,3 +346,241 @@ func (r *ReportsSqlite) SetDateDayReport(userId int64, date time.Time) error {
 	}
 	return tx.Commit()
 }
+
+func (r *ReportsSqlite) GetDateLastDayReport(userId int64) (time.Time, error) {
+	var date time.Time
+	query := fmt.Sprintf("SELECT date_report FROM %s WHERE created = (SELECT MAX(created) FROM %s) AND user_id=$1", dayReportsStatesTable, dayReportsStatesTable)
+	if err := r.db.Get(&date, query, userId); err != nil {
+		return time.Time{}, err
+	}
+	return date, nil
+}
+
+func (r *ReportsSqlite) SetDaySleep(userId int64, flag bool, date time.Time) (bool, error) {
+	tx, err := r.db.Begin()
+	if err != nil {
+		return false, err
+	}
+
+	var num int
+	query := fmt.Sprintf("UPDATE %s SET day_sleep=$1 WHERE user_id=$2 AND date_report=$3 RETURNING 1", dayReportsStatesTable)
+	row := tx.QueryRow(query, flag, userId, date)
+	if err := row.Scan(&num); err != nil {
+		tx.Rollback()
+		return false, err
+	}
+	if flag {
+		query = fmt.Sprintf("UPDATE %s SET user_state = $1 WHERE user_id=$2 RETURNING 1", usersTable)
+		row = tx.QueryRow(query, models.FourthDayStage, userId)
+		if err := row.Scan(&num); err != nil {
+			tx.Rollback()
+			return false, err
+		}
+	} else {
+		query = fmt.Sprintf("UPDATE %s SET user_state = $1 WHERE user_id=$2 RETURNING 1", usersTable)
+		row = tx.QueryRow(query, models.SixthDayStage, userId)
+		if err := row.Scan(&num); err != nil {
+			tx.Rollback()
+			return false, err
+		}
+	}
+
+	return flag, tx.Commit()
+}
+
+func (r *ReportsSqlite) SetBeginSleep(userId int64, timeBeginSleep time.Time, date time.Time) error {
+	tx, err := r.db.Begin()
+	if err != nil {
+		return err
+	}
+
+	var num int
+	query := fmt.Sprintf("UPDATE %s SET begin_sleep=$1 WHERE user_id=$2 AND date_report=$3 RETURNING 1", dayReportsStatesTable)
+	row := tx.QueryRow(query, timeBeginSleep, userId, date)
+	if err := row.Scan(&num); err != nil {
+		tx.Rollback()
+		return err
+	}
+
+	query = fmt.Sprintf("UPDATE %s SET user_state = $1 WHERE user_id=$2 RETURNING 1", usersTable)
+	row = tx.QueryRow(query, models.FifthDayStage, userId)
+	if err := row.Scan(&num); err != nil {
+		tx.Rollback()
+		return err
+	}
+
+	return tx.Commit()
+}
+
+func (r *ReportsSqlite) SetDurationSleep(userId int64, minutes int, date time.Time) error {
+	tx, err := r.db.Begin()
+	if err != nil {
+		return err
+	}
+
+	var num int
+	query := fmt.Sprintf("UPDATE %s SET duration_sleep=$1 WHERE user_id=$2 AND date_report=$3 RETURNING 1", dayReportsStatesTable)
+	row := tx.QueryRow(query, minutes, userId, date)
+	if err := row.Scan(&num); err != nil {
+		tx.Rollback()
+		return err
+	}
+
+	query = fmt.Sprintf("UPDATE %s SET user_state = $1 WHERE user_id=$2 RETURNING 1", usersTable)
+	row = tx.QueryRow(query, models.SixthDayStage, userId)
+	if err := row.Scan(&num); err != nil {
+		tx.Rollback()
+		return err
+	}
+
+	return tx.Commit()
+}
+
+func (r *ReportsSqlite) SetPhysicalActivity(userId int64, activity string, date time.Time) error {
+	tx, err := r.db.Begin()
+	if err != nil {
+		return err
+	}
+
+	var num int
+	query := fmt.Sprintf("UPDATE %s SET physical_activity=$1 WHERE user_id=$2 AND date_report=$3 RETURNING 1", dayReportsStatesTable)
+	row := tx.QueryRow(query, activity, userId, date)
+	if err := row.Scan(&num); err != nil {
+		tx.Rollback()
+		return err
+	}
+
+	query = fmt.Sprintf("UPDATE %s SET user_state = $1 WHERE user_id=$2 RETURNING 1", usersTable)
+	row = tx.QueryRow(query, models.SeventhDayStage, userId)
+	if err := row.Scan(&num); err != nil {
+		tx.Rollback()
+		return err
+	}
+
+	return tx.Commit()
+}
+
+func (r *ReportsSqlite) SetDrinkCaffein(userId int64, flag bool, date time.Time) error {
+	tx, err := r.db.Begin()
+	if err != nil {
+		return err
+	}
+
+	var num int
+	query := fmt.Sprintf("UPDATE %s SET drink_caffeine=$1 WHERE user_id=$2 AND date_report=$3 RETURNING 1", dayReportsStatesTable)
+	row := tx.QueryRow(query, flag, userId, date)
+	if err := row.Scan(&num); err != nil {
+		tx.Rollback()
+		return err
+	}
+	if flag {
+		query = fmt.Sprintf("UPDATE %s SET user_state = $1 WHERE user_id=$2 RETURNING 1", usersTable)
+		row = tx.QueryRow(query, models.EighthDayStage, userId)
+		if err := row.Scan(&num); err != nil {
+			tx.Rollback()
+			return err
+		}
+	} else {
+		query = fmt.Sprintf("UPDATE %s SET user_state = $1 WHERE user_id=$2 RETURNING 1", usersTable)
+		row = tx.QueryRow(query, models.NilStage, userId)
+		if err := row.Scan(&num); err != nil {
+			tx.Rollback()
+			return err
+		}
+	}
+
+	return tx.Commit()
+}
+
+func (r *ReportsSqlite) SetQuantityCaffein(userId int64, count int, date time.Time) error {
+	tx, err := r.db.Begin()
+	if err != nil {
+		return err
+	}
+
+	var num int
+	query := fmt.Sprintf("UPDATE %s SET quantity_caffein=$1 WHERE user_id=$2 AND date_report=$3 RETURNING 1", dayReportsStatesTable)
+	row := tx.QueryRow(query, count, userId, date)
+	if err := row.Scan(&num); err != nil {
+		tx.Rollback()
+		return err
+	}
+
+	query = fmt.Sprintf("UPDATE %s SET user_state = $1 WHERE user_id=$2 RETURNING 1", usersTable)
+	row = tx.QueryRow(query, models.NinthDayStage, userId)
+	if err := row.Scan(&num); err != nil {
+		tx.Rollback()
+		return err
+	}
+
+	return tx.Commit()
+}
+
+func (r *ReportsSqlite) SetLastAppointment(userId int64, timeLastAppointment time.Time, date time.Time) error {
+	tx, err := r.db.Begin()
+	if err != nil {
+		return err
+	}
+
+	var num int
+	query := fmt.Sprintf("UPDATE %s SET last_appointment=$1 WHERE user_id=$2 AND date_report=$3 RETURNING 1", dayReportsStatesTable)
+	row := tx.QueryRow(query, timeLastAppointment, userId, date)
+	if err := row.Scan(&num); err != nil {
+		tx.Rollback()
+		return err
+	}
+
+	query = fmt.Sprintf("UPDATE %s SET user_state = $1 WHERE user_id=$2 RETURNING 1", usersTable)
+	row = tx.QueryRow(query, models.NilStage, userId)
+	if err := row.Scan(&num); err != nil {
+		tx.Rollback()
+		return err
+	}
+
+	return tx.Commit()
+}
+
+func (r *ReportsSqlite) CreateDayReport(userId int64, date time.Time) error {
+	tx, err := r.db.Begin()
+	if err != nil {
+		return err
+	}
+	var dayReport models.DayReport
+	query := fmt.Sprintf("SELECT user_id, day_sleep, begin_sleep, duration_sleep, physical_activity, drink_caffeine, quantity_caffein, last_appointment, date_report FROM %s WHERE user_id=$1 AND date_report=$2", dayReportsStatesTable)
+	row := tx.QueryRow(query, userId, date)
+	if err := row.Scan(
+		&dayReport.User_id,
+		&dayReport.Day_sleep,
+		&dayReport.Begin_sleep,
+		&dayReport.Duration_sleep,
+		&dayReport.Physical_activity,
+		&dayReport.Drink_caffeine,
+		&dayReport.Quantity_caffein,
+		&dayReport.Last_appointment,
+		&dayReport.Date_report,
+	); err != nil {
+		tx.Rollback()
+		return err
+	}
+
+	var num int
+	query = fmt.Sprintf("INSERT INTO %s (user_id, day_sleep, begin_sleep, duration_sleep, physical_activity, drink_caffeine, quantity_caffein, last_appointment, date_report) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING 1", dayReportsTable)
+	row = tx.QueryRow(query, dayReport.User_id, dayReport.Day_sleep, dayReport.Begin_sleep, dayReport.Duration_sleep, dayReport.Physical_activity, dayReport.Drink_caffeine, dayReport.Quantity_caffein, dayReport.Last_appointment, dayReport.Date_report)
+	if err := row.Scan(&num); err != nil {
+		tx.Rollback()
+		return err
+	}
+	query = fmt.Sprintf("UPDATE %s SET user_state = $1 WHERE user_id=$2 RETURNING 1", usersTable)
+	row = tx.QueryRow(query, models.NilStage, userId)
+	if err := row.Scan(&num); err != nil {
+		tx.Rollback()
+		return err
+	}
+	query = fmt.Sprintf("DELETE FROM %s WHERE user_id=$1 AND date_report=$2 RETURNING 1", dayReportsStatesTable)
+	row = tx.QueryRow(query, userId, date)
+	if err := row.Scan(&num); err != nil {
+		tx.Rollback()
+		return err
+	}
+	return tx.Commit()
+}

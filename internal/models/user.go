@@ -25,3 +25,15 @@ type NightReport struct {
 	Sleep_quality    int
 	Date_report      time.Time
 }
+
+type DayReport struct {
+	User_id           int64
+	Day_sleep         bool
+	Begin_sleep       time.Time
+	Duration_sleep    int
+	Physical_activity string
+	Drink_caffeine    bool
+	Quantity_caffein  int
+	Last_appointment  time.Time
+	Date_report       time.Time
+}

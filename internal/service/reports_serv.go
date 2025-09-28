@@ -221,6 +221,122 @@ func (r *ReportsService) SetDateDayReport(userId int64, date string) error {
 	return r.repo.SetDateDayReport(userId, newDateFormat)
 }
 
+//-----
+
+func (r *ReportsService) SetDaySleep(update *tgbotapi.Update) (bool, error) {
+	date, err := r.repo.GetDateLastDayReport(update.Message.From.ID)
+	if err != nil {
+		return false, err
+	}
+
+	switch update.Message.Text {
+	case "Да", "да", "Yes", "yes":
+		return r.repo.SetDaySleep(update.Message.From.ID, true, date)
+	case "Нет", "нет", "No", "no":
+		return r.repo.SetDaySleep(update.Message.From.ID, false, date)
+	}
+	return false, fmt.Errorf("it is impossible to recognize the answer")
+}
+
+//-----
+
+func (r *ReportsService) SetBeginSleep(update *tgbotapi.Update) error {
+	date, err := r.repo.GetDateLastDayReport(update.Message.From.ID)
+	if err != nil {
+		return err
+	}
+	timeBeginSleep, err := parsedTimeFromString(date, update.Message.Text)
+	if err != nil {
+		return err
+	}
+
+	if err := r.repo.SetBeginSleep(update.Message.From.ID, timeBeginSleep, date); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (r *ReportsService) SetDurationSleep(update *tgbotapi.Update) error {
+	date, err := r.repo.GetDateLastDayReport(update.Message.From.ID)
+	if err != nil {
+		return err
+	}
+
+	minutes, err := strconv.Atoi(update.Message.Text)
+	if err != nil {
+		return fmt.Errorf("it is impossible to recognize the sleep score")
+	}
+
+	return r.repo.SetDurationSleep(update.Message.From.ID, minutes, date)
+}
+
+func (r *ReportsService) SetPhysicalActivity(update *tgbotapi.Update) error {
+	date, err := r.repo.GetDateLastDayReport(update.Message.From.ID)
+	if err != nil {
+		return err
+	}
+
+	return r.repo.SetPhysicalActivity(update.Message.From.ID, update.Message.Text, date)
+}
+
+func (r *ReportsService) SetDrinkCaffein(update *tgbotapi.Update) (string, bool, error) {
+	date, err := r.repo.GetDateLastDayReport(update.Message.From.ID)
+	if err != nil {
+		return "", false, err
+	}
+
+	switch update.Message.Text {
+	case "Да", "да", "Yes", "yes":
+		err := r.repo.SetDrinkCaffein(update.Message.From.ID, true, date)
+		return date.Format("2006-01-02"), true, err
+	case "Нет", "нет", "No", "no":
+		err := r.repo.SetDrinkCaffein(update.Message.From.ID, false, date)
+		if err != nil {
+			return "", false, err
+		}
+		err = r.repo.CreateDayReport(update.Message.From.ID, date)
+		return date.Format("2006-01-02"), false, err
+	}
+	return "", false, fmt.Errorf("it is impossible to recognize the answer")
+}
+
+func (r *ReportsService) SetQuantityCaffein(update *tgbotapi.Update) error {
+	date, err := r.repo.GetDateLastDayReport(update.Message.From.ID)
+	if err != nil {
+		return err
+	}
+
+	count, err := strconv.Atoi(update.Message.Text)
+	if err != nil {
+		return fmt.Errorf("it is impossible to determine the amount of caffeine intake")
+	}
+	if count < 1 || count > 10 {
+		return fmt.Errorf("incorrect number entered")
+	}
+
+	return r.repo.SetQuantityCaffein(update.Message.From.ID, count, date)
+}
+
+func (r *ReportsService) SetLastAppointment(update *tgbotapi.Update) (string, error) {
+	date, err := r.repo.GetDateLastDayReport(update.Message.From.ID)
+	if err != nil {
+		return "", err
+	}
+
+	timeLastAppointment, err := parsedTimeFromString(date, update.Message.Text)
+	if err != nil {
+		return "", err
+	}
+
+	if err = r.repo.SetLastAppointment(update.Message.From.ID, timeLastAppointment, date); err != nil {
+		return "", err
+	}
+
+	err = r.repo.CreateDayReport(update.Message.From.ID, date)
+
+	return date.Format("2006-01-02"), err
+}
+
 //---------------------------------------------------------------
 
 func stringToTime(date string) (time.Time, error) {
@@ -250,5 +366,22 @@ func createBedTimeSimple(dayIntoBed time.Time, intoBed string) (time.Time, error
 		bedTime.Minute(),
 		0, 0,
 		targetDay.Location(),
+	), nil
+}
+
+func parsedTimeFromString(day time.Time, timing string) (time.Time, error) {
+	hourAndMinute, err := time.Parse("15:04", timing)
+	if err != nil {
+		return time.Time{}, fmt.Errorf("the time you specified could not be recognized")
+	}
+
+	return time.Date(
+		day.Year(),
+		day.Month(),
+		day.Day(),
+		hourAndMinute.Hour(),
+		hourAndMinute.Minute(),
+		0, 0,
+		day.Location(),
 	), nil
 }

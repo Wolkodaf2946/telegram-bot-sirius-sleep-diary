@@ -11,7 +11,6 @@ const (
 	SeventhDayStage = "7th day physical_activity"
 	EighthDayStage  = "8th day drink_caffeine"
 	NinthDayStage   = "9th day quantity_caffein"
-	TenthDayStage   = "10th day last_appointment"
 
 	// night_reports
 	SecondNightStage  = "2sd stage of the night report"
@@ -22,7 +21,6 @@ const (
 	SeventhNightStage = "7th night staying_awake"
 	EighthNightStage  = "8th night woke_up"
 	NinthNightStage   = "9th night out_bed"
-	TenthNightStage   = "10th night sleep_quality"
 
 	NilStage = "nil"
 )

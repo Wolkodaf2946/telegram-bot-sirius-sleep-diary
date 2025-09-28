@@ -50,6 +50,15 @@ type Reports interface {
 	CreateNightReport(userId int64, date time.Time) error
 	//----
 	SetDateDayReport(userId int64, date time.Time) error
+	GetDateLastDayReport(userId int64) (time.Time, error)
+	SetDaySleep(userId int64, flag bool, date time.Time) (bool, error)
+	SetBeginSleep(userId int64, timeBeginSleep time.Time, date time.Time) error
+	SetDurationSleep(userId int64, minutes int, date time.Time) error
+	SetPhysicalActivity(userId int64, activity string, date time.Time) error
+	SetDrinkCaffein(userId int64, flag bool, date time.Time) error
+	SetQuantityCaffein(userId int64, count int, date time.Time) error
+	SetLastAppointment(userId int64, timeLastAppointment time.Time, date time.Time) error
+	CreateDayReport(userId int64, date time.Time) error
 }
 
 func NewRepository(db *sqlx.DB) *Repository {
