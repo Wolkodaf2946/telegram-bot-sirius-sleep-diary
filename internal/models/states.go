@@ -2,11 +2,16 @@ package models
 
 const (
 	//day_reports
-	firstStage     = "1st stage of the report"
-	secondDayStage = "2sd stage of the day report"
-	thirdDayStage  = "3rd stage of the day report"
-	fourthDayStage = "4th stage of the day report"
-	fifthDayStage  = "5th stage of the day report"
+	FirstStage      = "1st stage of the report"
+	SecondDayStage  = "2sd stage of the day report"
+	ThirdDayStage   = "3rd stage of the day report"
+	FourthDayStage  = "4th day day_sleep"
+	FifthDayStage   = "5th day begin_sleep"
+	SixthDayStage   = "6th day duration_sleep"
+	SeventhDayStage = "7th day physical_activity"
+	EighthDayStage  = "8th day drink_caffeine"
+	NinthDayStage   = "9th day quantity_caffein"
+	TenthDayStage   = "10th day last_appointment"
 
 	// night_reports
 	SecondNightStage  = "2sd stage of the night report"

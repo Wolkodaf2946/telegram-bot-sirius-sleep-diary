@@ -4,8 +4,13 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"regexp"
+	"strconv"
+	"strings"
 	"telegram-bot-sleep/internal/models"
 	"telegram-bot-sleep/internal/service"
+	"time"
+	"unicode"
 
 	tgbotapi "github.com/go-telegram-bot-api/telegram-bot-api/v5"
 	"github.com/sirupsen/logrus"
@@ -79,147 +84,172 @@ func (h *Handler) handleText(update *tgbotapi.Update) {
 		h.selectingReportType(update)
 	}
 
-	switch userStates {
+	if IsFirstDigit(userStates) {
+		h.fillReport(userStates, update)
+	}
 
-	case models.ThirdNightStage:
+}
 
-		if err := h.services.SetIntoBedNightReport(update); err != nil {
-			if err.Error() == "the time you specified could not be recognized" {
-				resp := tgbotapi.NewMessage(update.Message.Chat.ID, "Указанное вами время не удалось распознать")
-				h.bot.Send(resp)
-				newErrorResponse(h, http.StatusBadRequest, err.Error(), update.Message.Chat.ID, false)
-				return
-			}
-			newErrorResponse(h, http.StatusInternalServerError, err.Error(), update.Message.Chat.ID, true)
-			return
-		}
-		resp := tgbotapi.NewMessage(update.Message.Chat.ID, "Во сколько примерно заснули? Укажите время в виде HH:MM")
-		h.bot.Send(resp)
-		return
-
-	case models.FourthNightStage:
-
-		if err := h.services.SetFallAsleep(update); err != nil {
-			if err.Error() == "the time you specified could not be recognized" {
-				resp := tgbotapi.NewMessage(update.Message.Chat.ID, "Указанное вами время не удалось распознать")
-				h.bot.Send(resp)
-				newErrorResponse(h, http.StatusBadRequest, err.Error(), update.Message.Chat.ID, false)
-				return
-			} else if err.Error() == "the set time cannot be set" {
-				resp := tgbotapi.NewMessage(update.Message.Chat.ID, "Указанное вами время не может быть установлено. Введите другое")
-				h.bot.Send(resp)
-				newErrorResponse(h, http.StatusBadRequest, err.Error(), update.Message.Chat.ID, false)
-				return
-			}
-			newErrorResponse(h, http.StatusInternalServerError, err.Error(), update.Message.Chat.ID, true)
-			return
-		}
-		resp := tgbotapi.NewMessage(update.Message.Chat.ID, "Сколько раз за ночь вы просыпались?")
-		h.bot.Send(resp)
-		return
-
-	case models.FifthNightStage:
-
-		quantity, err := h.services.SetNightAwakenings(update)
-		if err != nil {
-			if err.Error() == "it is impossible to recognize the number of night awakenings" || err.Error() == "incorrect number entered" {
-				resp := tgbotapi.NewMessage(update.Message.Chat.ID, "Введено некорректное число")
-				h.bot.Send(resp)
-				newErrorResponse(h, http.StatusBadRequest, err.Error(), update.Message.Chat.ID, false)
-				return
-			}
-			newErrorResponse(h, http.StatusInternalServerError, err.Error(), update.Message.Chat.ID, true)
-			return
-		}
-		if quantity == 0 {
-			resp := tgbotapi.NewMessage(update.Message.Chat.ID, "Во сколько окончательно проснулись? Укажите время в виде HH-MM")
-			h.bot.Send(resp)
-			return
-		} else {
-			resp := tgbotapi.NewMessage(update.Message.Chat.ID, "Сколько примерно минут (суммарно) вы бодрствовали во время ночных пробуждений? Укажите число минут")
-			h.bot.Send(resp)
-			return
-		}
-
-	case models.SixthNightStage:
-
-		if err := h.services.SetStayingAwake(update); err != nil {
-			if err.Error() == "it is impossible to recognize the number of minutes of nighttime awakenings" || err.Error() == "incorrect number entered" {
-				resp := tgbotapi.NewMessage(update.Message.Chat.ID, "Введено некорректное число")
-				h.bot.Send(resp)
-				newErrorResponse(h, http.StatusBadRequest, err.Error(), update.Message.Chat.ID, false)
-				return
-			}
-			newErrorResponse(h, http.StatusInternalServerError, err.Error(), update.Message.Chat.ID, true)
-			return
-		}
-		resp := tgbotapi.NewMessage(update.Message.Chat.ID, "Во сколько окончательно проснулись? Укажите время в виде HH:MM")
-		h.bot.Send(resp)
-		return
-
-	case models.SeventhNightStage:
-
-		if err := h.services.SetNightWokeUp(update); err != nil {
-			if err.Error() == "the time you specified could not be recognized" {
-				resp := tgbotapi.NewMessage(update.Message.Chat.ID, "Указанное вами время не удалось распознать")
-				h.bot.Send(resp)
-				newErrorResponse(h, http.StatusBadRequest, err.Error(), update.Message.Chat.ID, false)
-				return
-			} else if err.Error() == "the set time cannot be set" {
-				resp := tgbotapi.NewMessage(update.Message.Chat.ID, "Указанное вами время не может быть установлено. Введите другое")
-				h.bot.Send(resp)
-				newErrorResponse(h, http.StatusBadRequest, err.Error(), update.Message.Chat.ID, false)
-				return
-			}
-			newErrorResponse(h, http.StatusInternalServerError, err.Error(), update.Message.Chat.ID, true)
-			return
-		}
-		resp := tgbotapi.NewMessage(update.Message.Chat.ID, "Во сколько встали с постели? Укажите время в виде HH:MM")
-		h.bot.Send(resp)
-		return
-
-	case models.EighthNightStage:
-
-		if err := h.services.SetNightOutBed(update); err != nil {
-			if err.Error() == "the time you specified could not be recognized" {
-				resp := tgbotapi.NewMessage(update.Message.Chat.ID, "Указанное вами время не удалось распознать")
-				h.bot.Send(resp)
-				newErrorResponse(h, http.StatusBadRequest, err.Error(), update.Message.Chat.ID, false)
-				return
-			} else if err.Error() == "the set time cannot be set" {
-				resp := tgbotapi.NewMessage(update.Message.Chat.ID, "Указанное вами время не может быть установлено. Введите другое")
-				h.bot.Send(resp)
-				newErrorResponse(h, http.StatusBadRequest, err.Error(), update.Message.Chat.ID, false)
-				return
-			}
-			newErrorResponse(h, http.StatusInternalServerError, err.Error(), update.Message.Chat.ID, true)
-			return
-		}
-		resp := tgbotapi.NewMessage(update.Message.Chat.ID, "Как оцениваете качество сна? (от 1 до 10)")
-		h.bot.Send(resp)
-		return
-
-	case models.NinthNightStage:
-		date, err := h.services.SetNightPoints(update)
-		if err != nil {
-			if err.Error() == "it is impossible to recognize the sleep score" || err.Error() == "incorrect number entered" {
-				resp := tgbotapi.NewMessage(update.Message.Chat.ID, "Введено некорректное число")
-				h.bot.Send(resp)
-				newErrorResponse(h, http.StatusBadRequest, err.Error(), update.Message.Chat.ID, false)
-				return
-			}
-			newErrorResponse(h, http.StatusInternalServerError, err.Error(), update.Message.Chat.ID, true)
-			return
-		}
-		resp := tgbotapi.NewMessage(update.Message.Chat.ID, fmt.Sprintf("Отлично! Ночной отчёт за %s заполнен", date))
-		createKeyboard(&resp)
-		h.bot.Send(resp)
+func (h *Handler) handleCallbackQuery(update *tgbotapi.Update) {
+	callback := tgbotapi.NewCallback(update.CallbackQuery.ID, "")
+	if _, err := h.bot.Request(callback); err != nil {
+		newErrorResponse(h, http.StatusInternalServerError, fmt.Sprintf("Ошибка ответа на callback: %s", err), update.CallbackQuery.Message.Chat.ID, true)
 		return
 	}
 
-	// default:
-	// 	resp := tgbotapi.NewMessage(update.Message.Chat.ID, "Я пока отвечаю только на команды. Попробуйте /help.")
-	// 	h.bot.Send(resp)
-	// }
+	query := update.CallbackQuery
+	data := query.Data
+	// если просто пустая кнопка-заглушка
+	if data == "ignore" {
+		return
+	}
 
+	// Обработка навигации по календарю (prev_ или next_)
+	if strings.HasPrefix(data, "prev_") || strings.HasPrefix(data, "next_") {
+		parts := strings.Split(data, "_")
+		if len(parts) != 4 { // теперь 4 части: direction, data, year, month
+			return
+		}
+
+		direction := parts[0]  // prev или next
+		reportType := parts[1] // day или night
+		year, err := strconv.Atoi(parts[2])
+		if err != nil {
+			newErrorResponse(h, http.StatusInternalServerError, err.Error(), update.CallbackQuery.Message.Chat.ID, true)
+			return
+		}
+		monthInt, err := strconv.Atoi(parts[3])
+		if err != nil {
+			newErrorResponse(h, http.StatusInternalServerError, err.Error(), update.CallbackQuery.Message.Chat.ID, true)
+			return
+		}
+		month := time.Month(monthInt)
+
+		// валидация для последнего месяца (наступил ли)
+		now := time.Now().Month()
+
+		// корректируем месяц
+		switch direction {
+		case "prev":
+			nmonth := month - 1
+			if nmonth == now {
+				return
+			}
+			month--
+			if month < time.January {
+				month = time.December
+				year--
+			}
+		case "next":
+			if month == now {
+				return
+			}
+			month++
+			if month > time.December {
+				month = time.January
+				year++
+			}
+		}
+
+		// Получаем актуальные даты для этого типа отчета
+		dates, err := h.services.GetDateCreateReports(update, reportType)
+		if err != nil {
+			newErrorResponse(h, http.StatusInternalServerError, err.Error(), update.CallbackQuery.Message.Chat.ID, true)
+			return
+		}
+
+		// строим новый календарь с актуальными данными
+		markup := buildCalendar(year, month, dates, reportType)
+
+		// обновляем сообщение
+		edit := tgbotapi.NewEditMessageReplyMarkup(
+			query.Message.Chat.ID,
+			query.Message.MessageID,
+			markup,
+		)
+		h.bot.Send(edit)
+
+		return
+	}
+
+	if data == "night" {
+		if err := h.services.SetUserState(query.Message.Chat.ID, models.SecondNightStage); err != nil {
+			newErrorResponse(h, http.StatusInternalServerError, err.Error(), query.Message.Chat.ID, true)
+			return
+		}
+		h.handleCalendar(update, data)
+	} else if data == "day" {
+		if err := h.services.SetUserState(query.Message.Chat.ID, models.SecondDayStage); err != nil {
+			newErrorResponse(h, http.StatusInternalServerError, err.Error(), query.Message.Chat.ID, true)
+			return
+		}
+		h.handleCalendar(update, data)
+	}
+
+	// если дата выбрана (например, 2025-09-23)
+	matched, err := regexp.MatchString(`\d{4}-\d{2}-\d{2}`, data)
+	if err != nil {
+		newErrorResponse(h, http.StatusInternalServerError, err.Error(), update.CallbackQuery.Message.Chat.ID, true)
+		return
+	}
+
+	if matched {
+		state, err := h.services.GetUserState(update.CallbackQuery.Message.Chat.ID)
+		if err != nil {
+			newErrorResponse(h, http.StatusInternalServerError, err.Error(), update.CallbackQuery.Message.Chat.ID, true)
+			return
+		}
+
+		switch state {
+
+		case models.SecondNightStage:
+
+			if err := h.services.SetDateNightReport(update.CallbackQuery.Message.Chat.ID, data); err != nil {
+				newErrorResponse(h, http.StatusInternalServerError, err.Error(), update.CallbackQuery.Message.Chat.ID, true)
+				return
+			}
+			resp := tgbotapi.NewMessage(update.CallbackQuery.Message.Chat.ID, "Создался ночной отчёт за: "+data)
+			h.bot.Send(resp)
+			resp = tgbotapi.NewMessage(update.CallbackQuery.Message.Chat.ID, "Во сколько вы легли в постель? Укажите время в виде HH:MM")
+			resp.ReplyMarkup = tgbotapi.NewRemoveKeyboard(true)
+			h.bot.Send(resp)
+			return
+
+		case models.SecondDayStage:
+
+			if err := h.services.SetDateDayReport(update.CallbackQuery.Message.Chat.ID, data); err != nil {
+				newErrorResponse(h, http.StatusInternalServerError, err.Error(), update.CallbackQuery.Message.Chat.ID, true)
+				return
+			}
+			resp := tgbotapi.NewMessage(update.CallbackQuery.Message.Chat.ID, "Создался дневной отчёт за: "+data)
+			h.bot.Send(resp)
+			resp = tgbotapi.NewMessage(update.CallbackQuery.Message.Chat.ID, "Был ли у вас дневной сон?")
+			resp.ReplyMarkup = tgbotapi.NewRemoveKeyboard(true)
+			h.bot.Send(resp)
+			return
+
+		default:
+
+			newErrorResponse(h, http.StatusInternalServerError, "couldn't recognize what action the user is performing", update.CallbackQuery.Message.Chat.ID, true)
+			return
+		}
+	}
+}
+
+//---------------------------------------------------
+
+func IsFirstDigit(s string) bool {
+	if s == "" {
+		return false
+	}
+	runes := []rune(s)
+	firstChar := runes[0]
+
+	if unicode.IsDigit(firstChar) {
+		_, err := strconv.Atoi(string(firstChar))
+		if err == nil {
+			return true
+		}
+	}
+	return false
 }

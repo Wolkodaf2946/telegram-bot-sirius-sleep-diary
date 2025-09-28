@@ -80,9 +80,9 @@ func (a *AuthService) HandleRegistration(update *tgbotapi.Update) error {
 	case StepAskGender:
 		var g string
 		gender := update.Message.Text
-		if gender == "м" {
+		if gender == "м" || gender == "М"{
 			g = "M"
-		} else if gender == "ж" {
+		} else if gender == "ж" || gender == "Ж" {
 			g = "W"
 		} else {
 			return fmt.Errorf("incorrect gender")
@@ -106,7 +106,7 @@ func (a *AuthService) HandleRegistration(update *tgbotapi.Update) error {
 		if err := a.repo.SetAge(update.Message.From.ID, StepAskTimezone, age); err != nil {
 			return err
 		}
-		resp := tgbotapi.NewMessage(update.Message.Chat.ID, "В каком часовом поясе вы находитесь относительно Москвы (напримеп, Сочи - 0, Калининград - (-1), Екатеринбург - 2 и т.д.)")
+		resp := tgbotapi.NewMessage(update.Message.Chat.ID, "В каком часовом поясе вы находитесь относительно Москвы (например, Сочи - 0, Калининград - (-1), Екатеринбург - 2 и т.д.)")
 		a.bot.Send(resp)
 		return nil
 

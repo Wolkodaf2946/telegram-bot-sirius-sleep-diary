@@ -7,14 +7,6 @@ import (
 	"github.com/sirupsen/logrus"
 )
 
-// type errorResponse struct {
-// 	Message string
-// }
-
-// type statusResponse struct {
-// 	Status string
-// }
-
 func newErrorResponse(h *Handler, statusCode int, message string, chatId int64, flag bool) {
 	logrus.Error(fmt.Sprintf("/--/ %s /--/ status_code: %d /--/ user_id: %d /--/", message, statusCode, chatId))
 	if flag {

@@ -48,6 +48,8 @@ type Reports interface {
 	SetNightOutBed(userId int64, timeOutBed time.Time, date time.Time) error
 	SetNightPoints(userId int64, score int, date time.Time) error
 	CreateNightReport(userId int64, date time.Time) error
+	//----
+	SetDateDayReport(userId int64, date time.Time) error
 }
 
 func NewRepository(db *sqlx.DB) *Repository {

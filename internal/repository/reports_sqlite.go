@@ -17,6 +17,7 @@ func NewReportsSqlite(db *sqlx.DB) *ReportsSqlite {
 }
 
 // -------------------------------------
+
 func (r *ReportsSqlite) GetUserState(userID int64) (string, error) {
 	var state string
 	query := fmt.Sprintf("SELECT user_state FROM %s WHERE user_id=$1", usersTable)
@@ -36,7 +37,12 @@ func (r *ReportsSqlite) SetUserState(userID int64, state string) error {
 }
 
 func (r *ReportsSqlite) GetDateCreateDaysReports(userId int64) ([]time.Time, error) {
-	return []time.Time{}, fmt.Errorf("this is a stub")
+	var dates []time.Time
+	query := fmt.Sprintf("SELECT date_report FROM %s WHERE user_id=$1", dayReportsTable)
+	if err := r.db.Select(&dates, query, userId); err != nil {
+		return []time.Time{}, err
+	}
+	return dates, nil
 }
 
 func (r *ReportsSqlite) GetDateCreateNightsReports(userId int64) ([]time.Time, error) {
@@ -309,6 +315,31 @@ func (r *ReportsSqlite) CreateNightReport(userId int64, date time.Time) error {
 	}
 	query = fmt.Sprintf("DELETE FROM %s WHERE user_id=$1 AND date_report=$2 RETURNING 1", nightReportsStatesTable)
 	row = tx.QueryRow(query, userId, date)
+	if err := row.Scan(&num); err != nil {
+		tx.Rollback()
+		return err
+	}
+	return tx.Commit()
+}
+
+// -------------------------------------
+
+func (r *ReportsSqlite) SetDateDayReport(userId int64, date time.Time) error {
+	tx, err := r.db.Begin()
+	if err != nil {
+		return err
+	}
+
+	var num int
+	query := fmt.Sprintf("INSERT INTO %s (user_id, date_report) VALUES ($1, $2) RETURNING 1", dayReportsStatesTable)
+	row := tx.QueryRow(query, userId, date)
+	if err := row.Scan(&num); err != nil {
+		tx.Rollback()
+		return err
+	}
+
+	query = fmt.Sprintf("UPDATE %s SET user_state = $1 WHERE user_id=$2 RETURNING 1", usersTable)
+	row = tx.QueryRow(query, models.ThirdDayStage, userId)
 	if err := row.Scan(&num); err != nil {
 		tx.Rollback()
 		return err

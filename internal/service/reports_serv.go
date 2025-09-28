@@ -213,6 +213,16 @@ func (r *ReportsService) SetNightPoints(update *tgbotapi.Update) (string, error)
 
 //---------------------------------------------------------------
 
+func (r *ReportsService) SetDateDayReport(userId int64, date string) error {
+	newDateFormat, err := stringToTime(date)
+	if err != nil {
+		return err
+	}
+	return r.repo.SetDateDayReport(userId, newDateFormat)
+}
+
+//---------------------------------------------------------------
+
 func stringToTime(date string) (time.Time, error) {
 	parsedTime, err := time.Parse("2006-01-02", date)
 	if err != nil {
