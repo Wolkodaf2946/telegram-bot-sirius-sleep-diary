@@ -47,6 +47,10 @@ func (a *AuthService) IsRegistering(userId int64) bool {
 	return a.repo.IsRegistering(userId)
 }
 
+func (a *AuthService) GetUserName(userId int64) (string, error) {
+	return a.repo.GetUserName(userId)
+}
+
 func (a *AuthService) HandleRegistration(update *tgbotapi.Update) error {
 	step, err := a.repo.GetStepReg(update.Message.From.ID)
 	if err != nil {

@@ -19,6 +19,7 @@ type Authorization interface {
 	IsRegistering(userId int64) bool
 	HandleRegistration(update *tgbotapi.Update) error
 	DeleteUser(userId int64) error
+	GetUserName(userId int64) (string, error)
 }
 
 type Reports interface {
@@ -43,6 +44,9 @@ type Reports interface {
 	SetDrinkCaffein(update *tgbotapi.Update) (string, bool, error)
 	SetQuantityCaffein(update *tgbotapi.Update) error
 	SetLastAppointment(update *tgbotapi.Update) (string, error)
+	//----
+	GetAllNightReports(update *tgbotapi.Update) ([]models.NightReport, error)
+	GetAllDayReports(update *tgbotapi.Update) ([]models.DayReport, error)
 }
 
 func NewService(repos *repository.Repository, bot *tgbotapi.BotAPI) *Service {

@@ -584,3 +584,21 @@ func (r *ReportsSqlite) CreateDayReport(userId int64, date time.Time) error {
 	}
 	return tx.Commit()
 }
+
+func(r *ReportsSqlite) GetAllNightReports(userId int64) ([]models.NightReport, error) {
+	var NightReports []models.NightReport
+	query := fmt.Sprintf("SELECT user_id, into_bed, fall_asleep, night_awakenings, staying_awake, woke_up, out_bed, sleep_quality, date_report FROM %s WHERE user_id=$1", nightReportsTable)
+	if err := r.db.Select(&NightReports, query, userId); err != nil {
+		return []models.NightReport{}, err
+	}
+	return NightReports, nil
+}
+
+func(r *ReportsSqlite) GetAllDayReports(userId int64) ([]models.DayReport, error) {
+	var DayReports []models.DayReport
+	query := fmt.Sprintf("SELECT user_id, day_sleep, begin_sleep, duration_sleep, physical_activity, drink_caffeine, quantity_caffein, last_appointment, date_report FROM %s WHERE user_id=$1", dayReportsTable)
+	if err := r.db.Select(&DayReports, query, userId); err != nil {
+		return []models.DayReport{}, err
+	}
+	return DayReports, nil
+}

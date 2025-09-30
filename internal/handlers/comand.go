@@ -50,10 +50,9 @@ func createKeyboard(resp *tgbotapi.MessageConfig) {
 	resp.ReplyMarkup = tgbotapi.NewReplyKeyboard(
 		tgbotapi.NewKeyboardButtonRow(
 			tgbotapi.NewKeyboardButton("Заполнить дневник сна"),
-			tgbotapi.NewKeyboardButton("Получить отчёт"),
 		),
 		tgbotapi.NewKeyboardButtonRow(
-			tgbotapi.NewKeyboardButton("Настройки"),
+			tgbotapi.NewKeyboardButton("Сделать экспорт отчётов"),
 		),
 	)
 }

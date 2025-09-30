@@ -3,6 +3,7 @@ package service
 import (
 	"fmt"
 	"strconv"
+	"telegram-bot-sleep/internal/models"
 	"telegram-bot-sleep/internal/repository"
 	"time"
 
@@ -335,6 +336,14 @@ func (r *ReportsService) SetLastAppointment(update *tgbotapi.Update) (string, er
 	err = r.repo.CreateDayReport(update.Message.From.ID, date)
 
 	return date.Format("2006-01-02"), err
+}
+
+func (r *ReportsService) GetAllNightReports(update *tgbotapi.Update) ([]models.NightReport, error) {
+	return r.repo.GetAllNightReports(update.CallbackQuery.Message.Chat.ID)
+}
+
+func (r *ReportsService) GetAllDayReports(update *tgbotapi.Update) ([]models.DayReport, error) {
+	return r.repo.GetAllDayReports(update.CallbackQuery.Message.Chat.ID)
 }
 
 //---------------------------------------------------------------

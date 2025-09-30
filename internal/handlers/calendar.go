@@ -43,6 +43,26 @@ func (h *Handler) selectingReportType(update *tgbotapi.Update) {
 	h.bot.Send(msg)
 }
 
+func (h *Handler) selectingExportReportType(update *tgbotapi.Update) {
+	msg := tgbotapi.NewMessage(update.Message.Chat.ID, "Какие данные вы хотите экспортировать?")
+
+	var rows [][]tgbotapi.InlineKeyboardButton
+	reportType := tgbotapi.NewInlineKeyboardRow(
+		tgbotapi.NewInlineKeyboardButtonData("ночные отчёты", "export_night"),
+		tgbotapi.NewInlineKeyboardButtonData("дневные отчёты", "export_day"),
+	)
+	rows = append(rows, reportType)
+
+	reportType = tgbotapi.NewInlineKeyboardRow(
+		tgbotapi.NewInlineKeyboardButtonData("метрики", "export_metrix"),
+	)
+	rows = append(rows, reportType)
+
+	msg.ReplyMarkup = tgbotapi.NewRemoveKeyboard(true)
+	msg.ReplyMarkup = tgbotapi.InlineKeyboardMarkup{InlineKeyboard: rows}
+	h.bot.Send(msg)
+}
+
 func buildCalendar(year int, month time.Month, dates []time.Time, data string) tgbotapi.InlineKeyboardMarkup {
 	firstDay := time.Date(year, month, 1, 0, 0, 0, 0, time.UTC)
 	daysInMonth := time.Date(year, month+1, 0, 0, 0, 0, 0, time.UTC).Day()

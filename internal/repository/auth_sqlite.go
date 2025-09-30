@@ -187,3 +187,12 @@ func (a *AuthSqlite) DeleteUser(userId int64) error {
 	}
 	return tx.Commit()
 }
+
+func (a *AuthSqlite) GetUserName(userId int64) (string, error) {
+	var name string
+	query := fmt.Sprintf("SELECT user_name FROM %s WHERE user_id=$1", usersTable)
+	if err := a.db.Get(&name, query, userId); err != nil {
+		return "", err
+	}
+	return name, nil
+}

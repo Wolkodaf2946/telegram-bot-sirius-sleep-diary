@@ -78,7 +78,9 @@ func (h *Handler) handleText(update *tgbotapi.Update) {
 
 	if update.Message.Text == "Заполнить дневник сна" {
 		if userStates != models.NilStage {
-			newErrorResponse(h, http.StatusInternalServerError, "В данный момент вы не можете этим воспользоваться", update.Message.Chat.ID, true)
+			resp := tgbotapi.NewMessage(update.Message.Chat.ID, "Сейчас нельзя этим воспользоваться")
+			h.bot.Send(resp)
+			newErrorResponse(h, http.StatusInternalServerError, "you can't use it now.", update.Message.Chat.ID, false)
 			return
 		}
 		h.selectingReportType(update)
@@ -86,6 +88,16 @@ func (h *Handler) handleText(update *tgbotapi.Update) {
 
 	if IsFirstDigit(userStates) {
 		h.fillReport(userStates, update)
+	}
+
+	if update.Message.Text == "Сделать экспорт отчётов" {
+		if userStates != models.NilStage {
+			resp := tgbotapi.NewMessage(update.Message.Chat.ID, "Сейчас нельзя этим воспользоваться")
+			h.bot.Send(resp)
+			newErrorResponse(h, http.StatusInternalServerError, "you can't use it now.", update.Message.Chat.ID, false)
+			return
+		}
+		h.selectingExportReportType(update)
 	}
 
 }
@@ -107,7 +119,8 @@ func (h *Handler) handleCallbackQuery(update *tgbotapi.Update) {
 	// Обработка навигации по календарю (prev_ или next_)
 	if strings.HasPrefix(data, "prev_") || strings.HasPrefix(data, "next_") {
 		parts := strings.Split(data, "_")
-		if len(parts) != 4 { // теперь 4 части: direction, data, year, month
+		if len(parts) != 4 {
+			newErrorResponse(h, http.StatusInternalServerError, "handleCallbackQuery. Split", update.CallbackQuery.Message.Chat.ID, true)
 			return
 		}
 
@@ -229,11 +242,27 @@ func (h *Handler) handleCallbackQuery(update *tgbotapi.Update) {
 			return
 
 		default:
-
 			newErrorResponse(h, http.StatusInternalServerError, "couldn't recognize what action the user is performing", update.CallbackQuery.Message.Chat.ID, true)
 			return
 		}
 	}
+
+	if data == "export_night" || data == "export_day" || data == "export_metrix" {
+		h.SetFormatExport(update, data)
+	}
+
+	if strings.HasSuffix(data, "excel") {
+		resp := tgbotapi.NewMessage(update.CallbackQuery.Message.Chat.ID, "Это заглушка")
+		createKeyboard(&resp)
+		h.bot.Send(resp)
+		newErrorResponse(h, http.StatusInternalServerError, "this is a stub", update.CallbackQuery.Message.Chat.ID, false)
+		return
+	}
+
+	if strings.HasSuffix(data, "csv") {
+		h.ExportInCSV(update, data)
+	}
+
 }
 
 //---------------------------------------------------

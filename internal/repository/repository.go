@@ -26,6 +26,7 @@ type Authorization interface {
 	SetNewUser(userId int64) error
 	//----
 	DeleteUser(userId int64) error
+	GetUserName(userId int64) (string, error)
 }
 
 type Reports interface {
@@ -59,6 +60,9 @@ type Reports interface {
 	SetQuantityCaffein(userId int64, count int, date time.Time) error
 	SetLastAppointment(userId int64, timeLastAppointment time.Time, date time.Time) error
 	CreateDayReport(userId int64, date time.Time) error
+	//----
+	GetAllNightReports(userId int64) ([]models.NightReport, error)
+	GetAllDayReports(userId int64) ([]models.DayReport, error)
 }
 
 func NewRepository(db *sqlx.DB) *Repository {
