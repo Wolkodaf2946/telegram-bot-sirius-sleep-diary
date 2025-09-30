@@ -27,6 +27,8 @@ func (h *Handler) handleStart(update *tgbotapi.Update) {
 		return
 	}
 	if ok {
+		resp := tgbotapi.NewMessage(update.Message.Chat.ID, "Регистрация уже идёт")
+		h.bot.Send(resp)
 		return
 	}
 
