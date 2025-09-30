@@ -21,3 +21,23 @@ _Ниже вопросы (часть 3), которые не первоочер�
 
 
 https://apps.timwhitlock.info/emoji/tables/unicode
+
+# Развёртывание бота
+
+### Для развертывания используется docker. В папке проекта выполните команду для сборки образа:
+```bash
+make build
+```
+или
+```bash
+docker build -t telegram-bot-sleep .
+```
+
+### Для запуска бота используется команда:
+```bash
+make run
+```
+или
+```bash
+docker run -d --name telegram-bot-sleep-runner -p 8086:8086 telegram-bot-sleep:latest
+```
