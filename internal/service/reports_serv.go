@@ -346,7 +346,34 @@ func (r *ReportsService) GetAllDayReports(update *tgbotapi.Update) ([]models.Day
 	return r.repo.GetAllDayReports(update.CallbackQuery.Message.Chat.ID)
 }
 
+func (r *ReportsService) GetAllMetrics(update *tgbotapi.Update) ([]models.Metrics, error) {
+	nightReports, err := r.repo.GetAllNightReports(update.CallbackQuery.Message.Chat.ID)
+	if err != nil {
+		return []models.Metrics{}, err
+	}
+
+	var metrics []models.Metrics
+	for _, val := range nightReports{
+		metrics = append(metrics, calculatingMetrics(val))
+	}
+	return metrics, nil
+}
+
 //---------------------------------------------------------------
+
+func calculatingMetrics(nightReport models.NightReport) models.Metrics {
+	var metrics models.Metrics
+
+	metrics.TIB = int((nightReport.Out_bed.Sub(nightReport.Into_bed)).Minutes())
+	metrics.SOL = int(nightReport.Fall_asleep.Sub(nightReport.Into_bed).Minutes())
+	metrics.NA = nightReport.Night_awakenings
+	metrics.WASO = nightReport.Staying_awake
+	metrics.TST = int(nightReport.Woke_up.Sub(nightReport.Fall_asleep).Minutes()) - metrics.WASO
+	metrics.SE = (float64(metrics.TST) / float64(metrics.TIB)) * 100
+	metrics.Date = nightReport.Date_report
+
+	return metrics
+}
 
 func stringToTime(date string) (time.Time, error) {
 	parsedTime, err := time.Parse("2006-01-02", date)

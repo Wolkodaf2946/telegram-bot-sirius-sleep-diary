@@ -108,8 +108,45 @@ func (h *Handler) ExportInCSV(update *tgbotapi.Update, data string) {
 			newErrorResponse(h, http.StatusInternalServerError, err.Error(), update.CallbackQuery.Message.Chat.ID, true)
 			return
 		}
-	case "metrix":
-		
+	case "metrics":
+		metrics, err := h.services.GetAllMetrics(update)
+		if err != nil {
+			newErrorResponse(h, http.StatusInternalServerError, err.Error(), update.CallbackQuery.Message.Chat.ID, true)
+			return
+		}
+
+		datas := [][]string{
+			{"Дата", "TIB", "SOL", "NA", "WASO", "TST", "SE"},
+		}
+
+		for _, val := range metrics {
+			datas = append(datas, []string{
+				val.Date.Format("2006-01-02"),
+				strconv.Itoa(val.TIB),
+				strconv.Itoa(val.SOL),
+				strconv.Itoa(val.NA),
+				strconv.Itoa(val.WASO),
+				strconv.Itoa(val.TST),
+				fmt.Sprintf("%s%%",strconv.FormatFloat(val.SE, 'f',1,64)),
+			})
+		}
+
+		name, err := h.services.GetUserName(update.CallbackQuery.Message.Chat.ID)
+		if err != nil {
+			newErrorResponse(h, http.StatusInternalServerError, err.Error(), update.CallbackQuery.Message.Chat.ID, true)
+			return
+		}
+
+		doc, err := writeCSV(update, datas, fmt.Sprintf("%s metrics", name))
+		if err != nil {
+			newErrorResponse(h, http.StatusInternalServerError, err.Error(), update.CallbackQuery.Message.Chat.ID, true)
+			return
+		}
+
+		if _, err := h.bot.Send(doc); err != nil {
+			newErrorResponse(h, http.StatusInternalServerError, err.Error(), update.CallbackQuery.Message.Chat.ID, true)
+			return
+		}
 	}
 }
 

@@ -54,7 +54,7 @@ func (h *Handler) selectingExportReportType(update *tgbotapi.Update) {
 	rows = append(rows, reportType)
 
 	reportType = tgbotapi.NewInlineKeyboardRow(
-		tgbotapi.NewInlineKeyboardButtonData("метрики", "export_metrix"),
+		tgbotapi.NewInlineKeyboardButtonData("метрики", "export_metrics"),
 	)
 	rows = append(rows, reportType)
 

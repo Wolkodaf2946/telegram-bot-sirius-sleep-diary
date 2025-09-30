@@ -151,10 +151,9 @@ func (a *AuthService) HandleRegistration(update *tgbotapi.Update) error {
 		resp.ReplyMarkup = tgbotapi.NewReplyKeyboard(
 			tgbotapi.NewKeyboardButtonRow(
 				tgbotapi.NewKeyboardButton("Заполнить дневник сна"),
-				tgbotapi.NewKeyboardButton("U1F4CA Получить отчёт"),
 			),
 			tgbotapi.NewKeyboardButtonRow(
-				tgbotapi.NewKeyboardButton("Настройки"),
+				tgbotapi.NewKeyboardButton("Сделать экспорт отчётов"),
 			),
 		)
 		a.bot.Send(resp)

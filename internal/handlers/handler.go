@@ -247,7 +247,7 @@ func (h *Handler) handleCallbackQuery(update *tgbotapi.Update) {
 		}
 	}
 
-	if data == "export_night" || data == "export_day" || data == "export_metrix" {
+	if data == "export_night" || data == "export_day" || data == "export_metrics" {
 		h.SetFormatExport(update, data)
 	}
 

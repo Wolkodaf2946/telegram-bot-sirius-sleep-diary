@@ -37,3 +37,13 @@ type DayReport struct {
 	Last_appointment  time.Time
 	Date_report       time.Time
 }
+
+type Metrics struct {
+	TIB  int     // time in bed
+	SOL  int     // sleep onset latency
+	NA   int     // number of awakenings
+	WASO int     // wake after sleep onset
+	TST  int     // total sleep time
+	SE   float64 // sleep efficiency
+	Date time.Time
+}

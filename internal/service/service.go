@@ -47,6 +47,7 @@ type Reports interface {
 	//----
 	GetAllNightReports(update *tgbotapi.Update) ([]models.NightReport, error)
 	GetAllDayReports(update *tgbotapi.Update) ([]models.DayReport, error)
+	GetAllMetrics(update *tgbotapi.Update) ([]models.Metrics, error)
 }
 
 func NewService(repos *repository.Repository, bot *tgbotapi.BotAPI) *Service {
