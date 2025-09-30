@@ -39,6 +39,10 @@ func (r *ReportsService) GetDateCreateReports(update *tgbotapi.Update, data stri
 	}
 }
 
+func (r *ReportsService) DeleteLastReport(userId int64, format string) error {
+	return r.repo.DeleteLastReport(userId, format)
+}
+
 //---------------------------------------------------------------
 
 func (r *ReportsService) SetDateNightReport(userId int64, date string) error {

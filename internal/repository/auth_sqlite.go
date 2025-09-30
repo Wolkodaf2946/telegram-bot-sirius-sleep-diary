@@ -24,6 +24,15 @@ func (a *AuthSqlite) GetTelegramById(telegramID int64) (models.User, error) {
 	return user, nil
 }
 
+func (a *AuthSqlite) GetTelegramByIdState(telegramID int64) error {
+	var num int
+	query := fmt.Sprintf("SELECT user_id FROM %s WHERE user_id=$1", userStatesTable)
+	if err := a.db.Get(&num, query, telegramID); err != nil {
+		return err
+	}
+	return nil
+}
+
 func (a *AuthSqlite) NewUser(userId int64, stepAskName string) error {
 	var num int
 	query := fmt.Sprintf("INSERT INTO %s (user_id, step) VALUES ($1, $2) RETURNING 1", userStatesTable)
@@ -116,7 +125,7 @@ func (a *AuthSqlite) SetZone(userId int64, step string, timeZone int) error {
 	return tx.Commit()
 }
 
-func (a *AuthSqlite) SetWakeUpAt(userId int64, step string, wakeUpAt int) error {
+func (a *AuthSqlite) SetWakeUpAt(userId int64, step string, wakeUpAt string) error {
 	tx, err := a.db.Begin()
 	if err != nil {
 		return err

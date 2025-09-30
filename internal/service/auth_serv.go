@@ -6,6 +6,7 @@ import (
 	"strings"
 	"telegram-bot-sleep/internal/models"
 	"telegram-bot-sleep/internal/repository"
+	"time"
 
 	tgbotapi "github.com/go-telegram-bot-api/telegram-bot-api/v5"
 )
@@ -37,6 +38,17 @@ func (a *AuthService) GetTelegramById(telegramID int64) (models.User, bool, erro
 		return models.User{}, false, err
 	}
 	return user, true, nil
+}
+
+func (a *AuthService) GetTelegramByIdState(telegramID int64) (bool, error) {
+	err := a.repo.GetTelegramByIdState(telegramID)
+	if err != nil {
+		if err.Error() == "sql: no rows in result set" {
+			return false, nil
+		}
+		return false, err
+	}
+	return true, nil
 }
 
 func (a *AuthService) NewUser(userId int64) error {
@@ -84,11 +96,12 @@ func (a *AuthService) HandleRegistration(update *tgbotapi.Update) error {
 	case StepAskGender:
 		var g string
 		gender := update.Message.Text
-		if gender == "м" || gender == "М"{
+		switch gender {
+		case "м", "М":
 			g = "M"
-		} else if gender == "ж" || gender == "Ж" {
+		case "ж", "Ж":
 			g = "W"
-		} else {
+		default:
 			return fmt.Errorf("incorrect gender")
 		}
 		if err := a.repo.SetGender(update.Message.From.ID, StepAskAge, g); err != nil {
@@ -110,7 +123,7 @@ func (a *AuthService) HandleRegistration(update *tgbotapi.Update) error {
 		if err := a.repo.SetAge(update.Message.From.ID, StepAskTimezone, age); err != nil {
 			return err
 		}
-		resp := tgbotapi.NewMessage(update.Message.Chat.ID, "В каком часовом поясе вы находитесь относительно Москвы (например, Сочи - 0, Калининград - (-1), Екатеринбург - 2 и т.д.)")
+		resp := tgbotapi.NewMessage(update.Message.Chat.ID, "В каком часовом поясе вы находитесь относительно Москвы\n\n(например, Сочи - '0', Калининград - '-1', Екатеринбург - '2' и т.д.)")
 		a.bot.Send(resp)
 		return nil
 
@@ -127,18 +140,29 @@ func (a *AuthService) HandleRegistration(update *tgbotapi.Update) error {
 		if err := a.repo.SetZone(update.Message.From.ID, StepAskWakeupAt, zone); err != nil {
 			return err
 		}
-		resp := tgbotapi.NewMessage(update.Message.Chat.ID, "В какое время вам удобнее всего получать ежедневный опрос. Доступное время с 7 до 12 утра (необходимо написать число часа)")
+		resp := tgbotapi.NewMessage(update.Message.Chat.ID, "В какое время вам удобнее всего получать напоминание о заполнении ежедневного опроса. Доступное время с 7 до 12 утра. Время укажите в формате HH:MM.\n\nЕсли же вам не нужны напоминания, то напишите: 'откажусь'")
 		a.bot.Send(resp)
 		return nil
 
 	case StepAskWakeupAt:
-		wakeupAt, err := strconv.Atoi(update.Message.Text)
-		if err != nil {
-			return fmt.Errorf("error converting to a int (wakeup_at)")
-		}
+		wakeupAt := update.Message.Text
 
-		if wakeupAt < 7 || wakeupAt > 12 {
-			return fmt.Errorf("incorrect wakeup_at")
+		if wakeupAt != "Откажусь" && wakeupAt != "откажусь" {
+			t, err := time.Parse("15:04", wakeupAt)
+			if err != nil {
+				return fmt.Errorf("incorrect wakeup_at")
+			}
+
+			hours := t.Hour()
+			minutes := t.Minute()
+
+			if hours < 9 || hours > 12 {
+				return fmt.Errorf("incorrect wakeup_at")
+			}
+
+			if hours == 12 && minutes > 0 {
+				return fmt.Errorf("incorrect wakeup_at")
+			}
 		}
 
 		if err := a.repo.SetWakeUpAt(update.Message.From.ID, StepCompleted, wakeupAt); err != nil {
@@ -147,7 +171,7 @@ func (a *AuthService) HandleRegistration(update *tgbotapi.Update) error {
 		if err = a.repo.SetNewUser(update.Message.From.ID); err != nil {
 			return err
 		}
-		resp := tgbotapi.NewMessage(update.Message.Chat.ID, "Отлично! Вы успешно зарегистрировались")
+		resp := tgbotapi.NewMessage(update.Message.Chat.ID, "Отлично! Вы успешно зарегистрировались\n\nСводка по всем командам - /help")
 		resp.ReplyMarkup = tgbotapi.NewReplyKeyboard(
 			tgbotapi.NewKeyboardButtonRow(
 				tgbotapi.NewKeyboardButton("Заполнить дневник сна"),

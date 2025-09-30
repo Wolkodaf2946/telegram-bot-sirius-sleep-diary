@@ -7,7 +7,7 @@ CREATE TABLE users (
     gender TEXT CHECK(gender IN ('W', 'M')),
     age INT CHECK(age BETWEEN 12 AND 90),
     timezone INT CHECK(timezone BETWEEN -2 AND 12),
-    wakeup_at INT CHECK(wakeup_at BETWEEN 7 AND 12),
+    wakeup_at TEXT,
     created TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -18,7 +18,7 @@ CREATE TABLE user_states(
     gender    TEXT CHECK(gender IN ('W', 'M')),
     age       INT CHECK(age BETWEEN 12 AND 90),
     timezone  INT CHECK(timezone BETWEEN -2 AND 12),
-    wakeup_at INT CHECK(wakeup_at BETWEEN 7 AND 12),
+    wakeup_at TEXT,
     updated   TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 -- +goose StatementEnd

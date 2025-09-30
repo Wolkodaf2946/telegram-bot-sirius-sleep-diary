@@ -15,6 +15,7 @@ type Service struct {
 
 type Authorization interface {
 	GetTelegramById(telegramID int64) (models.User, bool, error)
+	GetTelegramByIdState(telegramID int64) (bool, error)
 	NewUser(userId int64) error
 	IsRegistering(userId int64) bool
 	HandleRegistration(update *tgbotapi.Update) error
@@ -26,6 +27,7 @@ type Reports interface {
 	GetUserState(userID int64) (string, error)
 	SetUserState(userID int64, state string) error
 	GetDateCreateReports(update *tgbotapi.Update, data string) ([]time.Time, error)
+	DeleteLastReport(userId int64, format string) error
 	//----
 	SetDateNightReport(userId int64, date string) error
 	SetIntoBedNightReport(update *tgbotapi.Update) error

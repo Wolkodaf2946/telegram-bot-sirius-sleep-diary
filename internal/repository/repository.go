@@ -14,6 +14,7 @@ type Repository struct {
 
 type Authorization interface {
 	GetTelegramById(telegramID int64) (models.User, error)
+	GetTelegramByIdState(telegramID int64) error
 	NewUser(userId int64, stepAskName string) error
 	IsRegistering(userId int64) bool
 	GetStepReg(userId int64) (string, error)
@@ -22,7 +23,7 @@ type Authorization interface {
 	SetGender(userId int64, step string, gender string) error
 	SetAge(userId int64, step string, age int) error
 	SetZone(userId int64, step string, timeZone int) error
-	SetWakeUpAt(userId int64, step string, wakeUpAt int) error
+	SetWakeUpAt(userId int64, step string, wakeUpAt string) error
 	SetNewUser(userId int64) error
 	//----
 	DeleteUser(userId int64) error
@@ -37,7 +38,7 @@ type Reports interface {
 	GetTimeIntoBed(userId int64, date time.Time) (time.Time, error)
 	GetTimeFallAsleep(userId int64, date time.Time) (time.Time, error)
 	GetTimeWokeUp(userId int64, date time.Time) (time.Time, error)
-
+	DeleteLastReport(userId int64, format string) error
 	//----
 	SetDateNightReport(userId int64, date time.Time) error
 	GetDateLastNightReport(userId int64) (time.Time, error)

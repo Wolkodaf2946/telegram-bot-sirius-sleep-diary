@@ -63,6 +63,8 @@ func (h *Handler) handleCommand(update *tgbotapi.Update) {
 		h.handleHelp(update)
 	case "delete_user":
 		h.handleDelete(update)
+	case "cancel":
+		h.handleCancel(update)
 	default:
 		msg := tgbotapi.NewMessage(update.Message.Chat.ID, "Неизвестная команда")
 		h.bot.Send(msg)
@@ -78,9 +80,9 @@ func (h *Handler) handleText(update *tgbotapi.Update) {
 
 	if update.Message.Text == "Заполнить дневник сна" {
 		if userStates != models.NilStage {
-			resp := tgbotapi.NewMessage(update.Message.Chat.ID, "Сейчас нельзя этим воспользоваться")
+			resp := tgbotapi.NewMessage(update.Message.Chat.ID, "Сейчас нельзя этим воспользоваться\n\nИспользуйте /cancel")
 			h.bot.Send(resp)
-			newErrorResponse(h, http.StatusInternalServerError, "you can't use it now.", update.Message.Chat.ID, false)
+			newErrorResponse(h, http.StatusBadRequest, "you can't use it now.", update.Message.Chat.ID, false)
 			return
 		}
 		h.selectingReportType(update)

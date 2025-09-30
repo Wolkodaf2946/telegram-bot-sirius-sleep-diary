@@ -89,7 +89,7 @@ func buildCalendar(year int, month time.Month, dates []time.Time, data string) t
 
 	// остальной код функции остается без изменений...
 	// строка с днями недели (Пн–Вс)
-	daysOfWeek := []string{"Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"}
+	daysOfWeek := []string{"Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"}
 	var dowRow []tgbotapi.InlineKeyboardButton
 	for _, d := range daysOfWeek {
 		dowRow = append(dowRow, tgbotapi.NewInlineKeyboardButtonData(d, "ignore"))

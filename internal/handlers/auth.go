@@ -29,7 +29,7 @@ func (h *Handler) handleRegistration(update *tgbotapi.Update) {
 			h.bot.Send(tgbotapi.NewMessage(update.Message.Chat.ID, "Не смог понять в каком часовом поясе вы находитесь"))
 			newErrorResponse(h, http.StatusBadRequest, err.Error(), update.Message.Chat.ID, false)
 			return
-		} else if err.Error() == "error converting to a int (wakeup_at)" || err.Error() == "incorrect wakeup_at" {
+		} else if err.Error() == "incorrect wakeup_at" {
 			h.bot.Send(tgbotapi.NewMessage(update.Message.Chat.ID, "Не смог понять в какое время вы бы хотели получать уведомления"))
 			newErrorResponse(h, http.StatusBadRequest, err.Error(), update.Message.Chat.ID, false)
 			return

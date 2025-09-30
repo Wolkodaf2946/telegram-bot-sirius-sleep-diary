@@ -1,6 +1,16 @@
 package models
 
 const (
+	// night_reports
+	SecondNightStage  = "2sd stage of the night report"
+	ThirdNightStage   = "3rd stage of the night report"
+	FourthNightStage  = "4th night into_bed"
+	FifthNightStage   = "5th night fall_asleep"
+	SixthNightStage   = "6th night night_awakenings"
+	SeventhNightStage = "7th night staying_awake"
+	EighthNightStage  = "8th night woke_up"
+	NinthNightStage   = "9th night out_bed"
+
 	//day_reports
 	FirstStage      = "1st stage of the report"
 	SecondDayStage  = "2sd stage of the day report"
@@ -11,16 +21,6 @@ const (
 	SeventhDayStage = "7th day physical_activity"
 	EighthDayStage  = "8th day drink_caffeine"
 	NinthDayStage   = "9th day quantity_caffein"
-
-	// night_reports
-	SecondNightStage  = "2sd stage of the night report"
-	ThirdNightStage   = "3rd stage of the night report"
-	FourthNightStage  = "4th night into_bed"
-	FifthNightStage   = "5th night fall_asleep"
-	SixthNightStage   = "6th night night_awakenings"
-	SeventhNightStage = "7th night staying_awake"
-	EighthNightStage  = "8th night woke_up"
-	NinthNightStage   = "9th night out_bed"
 
 	NilStage = "nil"
 )

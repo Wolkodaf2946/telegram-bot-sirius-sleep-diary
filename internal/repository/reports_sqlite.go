@@ -81,6 +81,35 @@ func (r *ReportsSqlite) GetTimeWokeUp(userId int64, date time.Time) (time.Time, 
 	return timing, nil
 }
 
+func (r *ReportsSqlite) DeleteLastReport(userId int64, format string) error {
+	tx, err := r.db.Begin()
+	if err != nil {
+		return err
+	}
+
+	var num int
+	switch format {
+	case "night":
+		query := fmt.Sprintf("DELETE FROM %s WHERE created = (SELECT MAX(created) FROM %s) AND user_id=$1 RETURNING 1", nightReportsStatesTable, nightReportsStatesTable)
+		row := tx.QueryRow(query, userId)
+		if err := row.Scan(&num); err != nil {
+			tx.Rollback()
+			return err
+		}
+		return tx.Commit()
+	case "day":
+		query := fmt.Sprintf("DELETE FROM %s WHERE created = (SELECT MAX(created) FROM %s) AND user_id=$1 RETURNING 1", dayReportsStatesTable, dayReportsStatesTable)
+		row := tx.QueryRow(query, userId)
+		if err := row.Scan(&num); err != nil {
+			tx.Rollback()
+			return err
+		}
+		return tx.Commit()
+	default:
+		return fmt.Errorf("unknown format")
+	}
+}
+
 //-------------------------------------
 
 func (r *ReportsSqlite) SetDateNightReport(userId int64, date time.Time) error {
@@ -585,7 +614,7 @@ func (r *ReportsSqlite) CreateDayReport(userId int64, date time.Time) error {
 	return tx.Commit()
 }
 
-func(r *ReportsSqlite) GetAllNightReports(userId int64) ([]models.NightReport, error) {
+func (r *ReportsSqlite) GetAllNightReports(userId int64) ([]models.NightReport, error) {
 	var NightReports []models.NightReport
 	query := fmt.Sprintf("SELECT user_id, into_bed, fall_asleep, night_awakenings, staying_awake, woke_up, out_bed, sleep_quality, date_report FROM %s WHERE user_id=$1", nightReportsTable)
 	if err := r.db.Select(&NightReports, query, userId); err != nil {
@@ -594,7 +623,7 @@ func(r *ReportsSqlite) GetAllNightReports(userId int64) ([]models.NightReport, e
 	return NightReports, nil
 }
 
-func(r *ReportsSqlite) GetAllDayReports(userId int64) ([]models.DayReport, error) {
+func (r *ReportsSqlite) GetAllDayReports(userId int64) ([]models.DayReport, error) {
 	var DayReports []models.DayReport
 	query := fmt.Sprintf("SELECT user_id, day_sleep, begin_sleep, duration_sleep, physical_activity, drink_caffeine, quantity_caffein, last_appointment, date_report FROM %s WHERE user_id=$1", dayReportsTable)
 	if err := r.db.Select(&DayReports, query, userId); err != nil {
