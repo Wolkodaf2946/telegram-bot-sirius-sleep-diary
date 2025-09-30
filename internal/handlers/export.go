@@ -10,6 +10,7 @@ import (
 	"telegram-bot-sleep/internal/models"
 
 	tgbotapi "github.com/go-telegram-bot-api/telegram-bot-api/v5"
+	excelize "github.com/xuri/excelize/v2"
 )
 
 func (h *Handler) SetFormatExport(update *tgbotapi.Update, data string) {
@@ -27,11 +28,11 @@ func (h *Handler) SetFormatExport(update *tgbotapi.Update, data string) {
 	h.bot.Send(msg)
 }
 
-func (h *Handler) ExportInCSV(update *tgbotapi.Update, data string) {
+func (h *Handler) ExportInExcel(update *tgbotapi.Update, data string) {
 
 	parts := strings.Split(data, "_")
 	if len(parts) != 3 {
-		newErrorResponse(h, http.StatusInternalServerError, "ExportInCSV. Split", update.CallbackQuery.Message.Chat.ID, true)
+		newErrorResponse(h, http.StatusInternalServerError, "ExportInExcel. Split", update.CallbackQuery.Message.Chat.ID, true)
 		return
 	}
 
@@ -50,12 +51,12 @@ func (h *Handler) ExportInCSV(update *tgbotapi.Update, data string) {
 		for _, val := range reports {
 			datas = append(datas, []string{
 				val.Date_report.Format("2006-01-02"),
-				val.Into_bed.Format("2006-01-02 15:04"),
-				val.Fall_asleep.Format("2006-01-02 15:04"),
+				val.Into_bed.Format("15:04"),
+				val.Fall_asleep.Format("15:04"),
 				strconv.Itoa(val.Night_awakenings),
 				strconv.Itoa(val.Staying_awake),
-				val.Woke_up.Format("2006-01-02 15:04"),
-				val.Out_bed.Format("2006-01-02 15:04"),
+				val.Woke_up.Format("15:04"),
+				val.Out_bed.Format("15:04"),
 				strconv.Itoa(val.Sleep_quality),
 			})
 		}
@@ -66,7 +67,7 @@ func (h *Handler) ExportInCSV(update *tgbotapi.Update, data string) {
 			return
 		}
 
-		doc, err := writeCSV(update, datas, fmt.Sprintf("%s night-reports", name))
+		doc, err := writeFile(update, datas, fmt.Sprintf("%s night-reports", name), "xlsx")
 		if err != nil {
 			newErrorResponse(h, http.StatusInternalServerError, err.Error(), update.CallbackQuery.Message.Chat.ID, true)
 			return
@@ -98,7 +99,7 @@ func (h *Handler) ExportInCSV(update *tgbotapi.Update, data string) {
 			return
 		}
 
-		doc, err := writeCSV(update, datas, fmt.Sprintf("%s day-reports", name))
+		doc, err := writeFile(update, datas, fmt.Sprintf("%s day-reports", name), "xlsx")
 		if err != nil {
 			newErrorResponse(h, http.StatusInternalServerError, err.Error(), update.CallbackQuery.Message.Chat.ID, true)
 			return
@@ -127,7 +128,7 @@ func (h *Handler) ExportInCSV(update *tgbotapi.Update, data string) {
 				strconv.Itoa(val.NA),
 				strconv.Itoa(val.WASO),
 				strconv.Itoa(val.TST),
-				fmt.Sprintf("%s%%",strconv.FormatFloat(val.SE, 'f',1,64)),
+				fmt.Sprintf("%s%%", strconv.FormatFloat(val.SE, 'f', 1, 64)),
 			})
 		}
 
@@ -137,7 +138,130 @@ func (h *Handler) ExportInCSV(update *tgbotapi.Update, data string) {
 			return
 		}
 
-		doc, err := writeCSV(update, datas, fmt.Sprintf("%s metrics", name))
+		doc, err := writeFile(update, datas, fmt.Sprintf("%s metrics", name), "xlsx")
+		if err != nil {
+			newErrorResponse(h, http.StatusInternalServerError, err.Error(), update.CallbackQuery.Message.Chat.ID, true)
+			return
+		}
+
+		if _, err := h.bot.Send(doc); err != nil {
+			newErrorResponse(h, http.StatusInternalServerError, err.Error(), update.CallbackQuery.Message.Chat.ID, true)
+			return
+		}
+	}
+}
+
+func (h *Handler) ExportInCSV(update *tgbotapi.Update, data string) {
+
+	parts := strings.Split(data, "_")
+	if len(parts) != 3 {
+		newErrorResponse(h, http.StatusInternalServerError, "ExportInCSV. Split", update.CallbackQuery.Message.Chat.ID, true)
+		return
+	}
+
+	switch parts[1] {
+	case "night":
+		reports, err := h.services.GetAllNightReports(update)
+		if err != nil {
+			newErrorResponse(h, http.StatusInternalServerError, err.Error(), update.CallbackQuery.Message.Chat.ID, true)
+			return
+		}
+
+		datas := [][]string{
+			{"Дата", "В постель", "Начало сна", "Число ночных пробуждений", "Общее время бодрствования ночью (в минутах)", "Конец сна", "Из постели", "Оценка сна"},
+		}
+
+		for _, val := range reports {
+			datas = append(datas, []string{
+				val.Date_report.Format("2006-01-02"),
+				val.Into_bed.Format("15:04"),
+				val.Fall_asleep.Format("15:04"),
+				strconv.Itoa(val.Night_awakenings),
+				strconv.Itoa(val.Staying_awake),
+				val.Woke_up.Format("15:04"),
+				val.Out_bed.Format("15:04"),
+				strconv.Itoa(val.Sleep_quality),
+			})
+		}
+
+		name, err := h.services.GetUserName(update.CallbackQuery.Message.Chat.ID)
+		if err != nil {
+			newErrorResponse(h, http.StatusInternalServerError, err.Error(), update.CallbackQuery.Message.Chat.ID, true)
+			return
+		}
+
+		doc, err := writeFile(update, datas, fmt.Sprintf("%s night-reports", name), "csv")
+		if err != nil {
+			newErrorResponse(h, http.StatusInternalServerError, err.Error(), update.CallbackQuery.Message.Chat.ID, true)
+			return
+		}
+
+		if _, err := h.bot.Send(doc); err != nil {
+			newErrorResponse(h, http.StatusInternalServerError, err.Error(), update.CallbackQuery.Message.Chat.ID, true)
+			return
+		}
+
+	case "day":
+		reports, err := h.services.GetAllDayReports(update)
+		if err != nil {
+			newErrorResponse(h, http.StatusInternalServerError, err.Error(), update.CallbackQuery.Message.Chat.ID, true)
+			return
+		}
+
+		datas := [][]string{
+			{"Дата", "Был ли дневной сон", "Начало дневного сна", "Длительность дневного сна (в минутах)", "Физическая активность", "Употреблялся ли кофеин после полудня", "Сколько раз употреблялся кофеин", "Время последнего приёма кофеина"},
+		}
+
+		for _, val := range reports {
+			datas = append(datas, getCorrectReports(val))
+		}
+
+		name, err := h.services.GetUserName(update.CallbackQuery.Message.Chat.ID)
+		if err != nil {
+			newErrorResponse(h, http.StatusInternalServerError, err.Error(), update.CallbackQuery.Message.Chat.ID, true)
+			return
+		}
+
+		doc, err := writeFile(update, datas, fmt.Sprintf("%s day-reports", name), "csv")
+		if err != nil {
+			newErrorResponse(h, http.StatusInternalServerError, err.Error(), update.CallbackQuery.Message.Chat.ID, true)
+			return
+		}
+
+		if _, err := h.bot.Send(doc); err != nil {
+			newErrorResponse(h, http.StatusInternalServerError, err.Error(), update.CallbackQuery.Message.Chat.ID, true)
+			return
+		}
+	case "metrics":
+		metrics, err := h.services.GetAllMetrics(update)
+		if err != nil {
+			newErrorResponse(h, http.StatusInternalServerError, err.Error(), update.CallbackQuery.Message.Chat.ID, true)
+			return
+		}
+
+		datas := [][]string{
+			{"Дата", "TIB", "SOL", "NA", "WASO", "TST", "SE"},
+		}
+
+		for _, val := range metrics {
+			datas = append(datas, []string{
+				val.Date.Format("2006-01-02"),
+				strconv.Itoa(val.TIB),
+				strconv.Itoa(val.SOL),
+				strconv.Itoa(val.NA),
+				strconv.Itoa(val.WASO),
+				strconv.Itoa(val.TST),
+				fmt.Sprintf("%s%%", strconv.FormatFloat(val.SE, 'f', 1, 64)),
+			})
+		}
+
+		name, err := h.services.GetUserName(update.CallbackQuery.Message.Chat.ID)
+		if err != nil {
+			newErrorResponse(h, http.StatusInternalServerError, err.Error(), update.CallbackQuery.Message.Chat.ID, true)
+			return
+		}
+
+		doc, err := writeFile(update, datas, fmt.Sprintf("%s metrics", name), "csv")
 		if err != nil {
 			newErrorResponse(h, http.StatusInternalServerError, err.Error(), update.CallbackQuery.Message.Chat.ID, true)
 			return
@@ -176,24 +300,50 @@ func getCorrectReports(report models.DayReport) []string {
 	return record
 }
 
-func writeCSV(update *tgbotapi.Update, datas [][]string, fileName string) (tgbotapi.DocumentConfig, error) {
-	var b bytes.Buffer
-	writer := csv.NewWriter(&b)
+func writeFile(update *tgbotapi.Update, datas [][]string, fileName, format string) (tgbotapi.DocumentConfig, error) {
+	var fileBytes []byte
 
-	for _, record := range datas {
-		err := writer.Write(record)
-		if err != nil {
+	switch format {
+	case "csv":
+		var b bytes.Buffer
+		writer := csv.NewWriter(&b)
+		for _, record := range datas {
+			if err := writer.Write(record); err != nil {
+				return tgbotapi.DocumentConfig{}, err
+			}
+		}
+		writer.Flush()
+		if err := writer.Error(); err != nil {
 			return tgbotapi.DocumentConfig{}, err
 		}
-	}
-	writer.Flush()
-	if err := writer.Error(); err != nil {
-		return tgbotapi.DocumentConfig{}, err
+		fileBytes = b.Bytes()
+
+	case "xlsx":
+		f := excelize.NewFile()
+		sheet := f.GetSheetName(0)
+
+		for i, row := range datas {
+			for j, cell := range row {
+				cellRef, _ := excelize.CoordinatesToCellName(j+1, i+1)
+				if err := f.SetCellValue(sheet, cellRef, cell); err != nil {
+					return tgbotapi.DocumentConfig{}, err
+				}
+			}
+		}
+
+		var b bytes.Buffer
+		if err := f.Write(&b); err != nil {
+			return tgbotapi.DocumentConfig{}, err
+		}
+		fileBytes = b.Bytes()
+
+	default:
+		return tgbotapi.DocumentConfig{}, fmt.Errorf("unsupported format: %s", format)
 	}
 
-	fileBytes := b.Bytes()
+	// Формируем документ для отправки в TG
 	doc := tgbotapi.NewDocument(update.CallbackQuery.Message.Chat.ID, tgbotapi.FileBytes{
-		Name:  fmt.Sprintf("%s.csv", fileName),
+		Name:  fmt.Sprintf("%s.%s", fileName, format),
 		Bytes: fileBytes,
 	})
 

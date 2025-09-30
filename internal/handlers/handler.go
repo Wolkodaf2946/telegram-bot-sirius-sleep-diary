@@ -252,11 +252,7 @@ func (h *Handler) handleCallbackQuery(update *tgbotapi.Update) {
 	}
 
 	if strings.HasSuffix(data, "excel") {
-		resp := tgbotapi.NewMessage(update.CallbackQuery.Message.Chat.ID, "Это заглушка")
-		createKeyboard(&resp)
-		h.bot.Send(resp)
-		newErrorResponse(h, http.StatusInternalServerError, "this is a stub", update.CallbackQuery.Message.Chat.ID, false)
-		return
+		h.ExportInExcel(update, data)
 	}
 
 	if strings.HasSuffix(data, "csv") {
