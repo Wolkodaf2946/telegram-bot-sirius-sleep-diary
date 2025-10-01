@@ -20,7 +20,7 @@ func (h *Handler) handleCalendar(update *tgbotapi.Update, data string) {
 	}
 
 	msg := tgbotapi.NewMessage(update.CallbackQuery.Message.Chat.ID, "За какую дату вы хотите ввести данные?")
-	msg.ReplyMarkup = buildCalendar(2025, time.September, dates, data)
+	msg.ReplyMarkup = buildCalendar(time.Now().Year(), time.Now().Month(), dates, data)
 	h.bot.Send(msg)
 }
 
