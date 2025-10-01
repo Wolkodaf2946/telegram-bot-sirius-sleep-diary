@@ -8,17 +8,17 @@ import (
 	"github.com/jmoiron/sqlx"
 )
 
-type ReportsSqlite struct {
+type ReportsPostgres struct {
 	db *sqlx.DB
 }
 
-func NewReportsSqlite(db *sqlx.DB) *ReportsSqlite {
-	return &ReportsSqlite{db: db}
+func NewReportsPostgres(db *sqlx.DB) *ReportsPostgres {
+	return &ReportsPostgres{db: db}
 }
 
 // -------------------------------------
 
-func (r *ReportsSqlite) GetUserState(userID int64) (string, error) {
+func (r *ReportsPostgres) GetUserState(userID int64) (string, error) {
 	var state string
 	query := fmt.Sprintf("SELECT user_state FROM %s WHERE user_id=$1", usersTable)
 	if err := r.db.Get(&state, query, userID); err != nil {
@@ -27,7 +27,7 @@ func (r *ReportsSqlite) GetUserState(userID int64) (string, error) {
 	return state, nil
 }
 
-func (r *ReportsSqlite) SetUserState(userID int64, state string) error {
+func (r *ReportsPostgres) SetUserState(userID int64, state string) error {
 	var num int
 	query := fmt.Sprintf("UPDATE %s SET user_state=$1 WHERE user_id=$2 RETURNING 1", usersTable)
 	if err := r.db.Get(&num, query, state, userID); err != nil {
@@ -36,7 +36,7 @@ func (r *ReportsSqlite) SetUserState(userID int64, state string) error {
 	return nil
 }
 
-func (r *ReportsSqlite) GetDateCreateDaysReports(userId int64) ([]time.Time, error) {
+func (r *ReportsPostgres) GetDateCreateDaysReports(userId int64) ([]time.Time, error) {
 	var dates []time.Time
 	query := fmt.Sprintf("SELECT date_report FROM %s WHERE user_id=$1", dayReportsTable)
 	if err := r.db.Select(&dates, query, userId); err != nil {
@@ -45,7 +45,7 @@ func (r *ReportsSqlite) GetDateCreateDaysReports(userId int64) ([]time.Time, err
 	return dates, nil
 }
 
-func (r *ReportsSqlite) GetDateCreateNightsReports(userId int64) ([]time.Time, error) {
+func (r *ReportsPostgres) GetDateCreateNightsReports(userId int64) ([]time.Time, error) {
 	var dates []time.Time
 	query := fmt.Sprintf("SELECT date_report FROM %s WHERE user_id=$1", nightReportsTable)
 	if err := r.db.Select(&dates, query, userId); err != nil {
@@ -54,7 +54,7 @@ func (r *ReportsSqlite) GetDateCreateNightsReports(userId int64) ([]time.Time, e
 	return dates, nil
 }
 
-func (r *ReportsSqlite) GetTimeIntoBed(userId int64, date time.Time) (time.Time, error) {
+func (r *ReportsPostgres) GetTimeIntoBed(userId int64, date time.Time) (time.Time, error) {
 	var timing time.Time
 	query := fmt.Sprintf("SELECT into_bed FROM %s WHERE user_id=$1 AND date_report=$2", nightReportsStatesTable)
 	if err := r.db.Get(&timing, query, userId, date); err != nil {
@@ -63,7 +63,7 @@ func (r *ReportsSqlite) GetTimeIntoBed(userId int64, date time.Time) (time.Time,
 	return timing, nil
 }
 
-func (r *ReportsSqlite) GetTimeFallAsleep(userId int64, date time.Time) (time.Time, error) {
+func (r *ReportsPostgres) GetTimeFallAsleep(userId int64, date time.Time) (time.Time, error) {
 	var timing time.Time
 	query := fmt.Sprintf("SELECT fall_asleep FROM %s WHERE user_id=$1 AND date_report=$2", nightReportsStatesTable)
 	if err := r.db.Get(&timing, query, userId, date); err != nil {
@@ -72,7 +72,7 @@ func (r *ReportsSqlite) GetTimeFallAsleep(userId int64, date time.Time) (time.Ti
 	return timing, nil
 }
 
-func (r *ReportsSqlite) GetTimeWokeUp(userId int64, date time.Time) (time.Time, error) {
+func (r *ReportsPostgres) GetTimeWokeUp(userId int64, date time.Time) (time.Time, error) {
 	var timing time.Time
 	query := fmt.Sprintf("SELECT woke_up FROM %s WHERE user_id=$1 AND date_report=$2", nightReportsStatesTable)
 	if err := r.db.Get(&timing, query, userId, date); err != nil {
@@ -81,7 +81,7 @@ func (r *ReportsSqlite) GetTimeWokeUp(userId int64, date time.Time) (time.Time, 
 	return timing, nil
 }
 
-func (r *ReportsSqlite) DeleteLastReport(userId int64, format string) error {
+func (r *ReportsPostgres) DeleteLastReport(userId int64, format string) error {
 	tx, err := r.db.Begin()
 	if err != nil {
 		return err
@@ -112,7 +112,7 @@ func (r *ReportsSqlite) DeleteLastReport(userId int64, format string) error {
 
 //-------------------------------------
 
-func (r *ReportsSqlite) SetDateNightReport(userId int64, date time.Time) error {
+func (r *ReportsPostgres) SetDateNightReport(userId int64, date time.Time) error {
 	tx, err := r.db.Begin()
 	if err != nil {
 		return err
@@ -135,7 +135,7 @@ func (r *ReportsSqlite) SetDateNightReport(userId int64, date time.Time) error {
 	return tx.Commit()
 }
 
-func (r *ReportsSqlite) GetDateLastNightReport(userId int64) (time.Time, error) {
+func (r *ReportsPostgres) GetDateLastNightReport(userId int64) (time.Time, error) {
 	var date time.Time
 	query := fmt.Sprintf("SELECT date_report FROM %s WHERE created = (SELECT MAX(created) FROM %s) AND user_id=$1", nightReportsStatesTable, nightReportsStatesTable)
 	if err := r.db.Get(&date, query, userId); err != nil {
@@ -144,7 +144,7 @@ func (r *ReportsSqlite) GetDateLastNightReport(userId int64) (time.Time, error) 
 	return date, nil
 }
 
-func (r *ReportsSqlite) SetIntoBedNightReport(userId int64, timeIntoBed time.Time, date time.Time) error {
+func (r *ReportsPostgres) SetIntoBedNightReport(userId int64, timeIntoBed time.Time, date time.Time) error {
 	tx, err := r.db.Begin()
 	if err != nil {
 		return err
@@ -166,7 +166,7 @@ func (r *ReportsSqlite) SetIntoBedNightReport(userId int64, timeIntoBed time.Tim
 	return tx.Commit()
 }
 
-func (r *ReportsSqlite) SetFallAsleep(userId int64, timeFallAsleep time.Time, date time.Time) error {
+func (r *ReportsPostgres) SetFallAsleep(userId int64, timeFallAsleep time.Time, date time.Time) error {
 	tx, err := r.db.Begin()
 	if err != nil {
 		return err
@@ -189,7 +189,7 @@ func (r *ReportsSqlite) SetFallAsleep(userId int64, timeFallAsleep time.Time, da
 	return tx.Commit()
 }
 
-func (r *ReportsSqlite) SetNightAwakenings(userId int64, quantity int, date time.Time) error {
+func (r *ReportsPostgres) SetNightAwakenings(userId int64, quantity int, date time.Time) error {
 	tx, err := r.db.Begin()
 	if err != nil {
 		return err
@@ -220,7 +220,7 @@ func (r *ReportsSqlite) SetNightAwakenings(userId int64, quantity int, date time
 	return tx.Commit()
 }
 
-func (r *ReportsSqlite) SetStayingAwake(userId int64, quantity int, date time.Time) error {
+func (r *ReportsPostgres) SetStayingAwake(userId int64, quantity int, date time.Time) error {
 	tx, err := r.db.Begin()
 	if err != nil {
 		return err
@@ -243,7 +243,7 @@ func (r *ReportsSqlite) SetStayingAwake(userId int64, quantity int, date time.Ti
 	return tx.Commit()
 }
 
-func (r *ReportsSqlite) SetNightWokeUp(userId int64, timeWokeUp time.Time, date time.Time) error {
+func (r *ReportsPostgres) SetNightWokeUp(userId int64, timeWokeUp time.Time, date time.Time) error {
 	tx, err := r.db.Begin()
 	if err != nil {
 		return err
@@ -266,7 +266,7 @@ func (r *ReportsSqlite) SetNightWokeUp(userId int64, timeWokeUp time.Time, date 
 	return tx.Commit()
 }
 
-func (r *ReportsSqlite) SetNightOutBed(userId int64, timeOutBed time.Time, date time.Time) error {
+func (r *ReportsPostgres) SetNightOutBed(userId int64, timeOutBed time.Time, date time.Time) error {
 	tx, err := r.db.Begin()
 	if err != nil {
 		return err
@@ -289,7 +289,7 @@ func (r *ReportsSqlite) SetNightOutBed(userId int64, timeOutBed time.Time, date 
 	return tx.Commit()
 }
 
-func (r *ReportsSqlite) SetNightPoints(userId int64, score int, date time.Time) error {
+func (r *ReportsPostgres) SetNightPoints(userId int64, score int, date time.Time) error {
 	tx, err := r.db.Begin()
 	if err != nil {
 		return err
@@ -306,7 +306,7 @@ func (r *ReportsSqlite) SetNightPoints(userId int64, score int, date time.Time) 
 	return tx.Commit()
 }
 
-func (r *ReportsSqlite) CreateNightReport(userId int64, date time.Time) error {
+func (r *ReportsPostgres) CreateNightReport(userId int64, date time.Time) error {
 	tx, err := r.db.Begin()
 	if err != nil {
 		return err
@@ -353,7 +353,7 @@ func (r *ReportsSqlite) CreateNightReport(userId int64, date time.Time) error {
 
 // -------------------------------------
 
-func (r *ReportsSqlite) SetDateDayReport(userId int64, date time.Time) error {
+func (r *ReportsPostgres) SetDateDayReport(userId int64, date time.Time) error {
 	tx, err := r.db.Begin()
 	if err != nil {
 		return err
@@ -376,7 +376,7 @@ func (r *ReportsSqlite) SetDateDayReport(userId int64, date time.Time) error {
 	return tx.Commit()
 }
 
-func (r *ReportsSqlite) GetDateLastDayReport(userId int64) (time.Time, error) {
+func (r *ReportsPostgres) GetDateLastDayReport(userId int64) (time.Time, error) {
 	var date time.Time
 	query := fmt.Sprintf("SELECT date_report FROM %s WHERE created = (SELECT MAX(created) FROM %s) AND user_id=$1", dayReportsStatesTable, dayReportsStatesTable)
 	if err := r.db.Get(&date, query, userId); err != nil {
@@ -385,7 +385,7 @@ func (r *ReportsSqlite) GetDateLastDayReport(userId int64) (time.Time, error) {
 	return date, nil
 }
 
-func (r *ReportsSqlite) SetDaySleep(userId int64, flag bool, date time.Time) (bool, error) {
+func (r *ReportsPostgres) SetDaySleep(userId int64, flag bool, date time.Time) (bool, error) {
 	tx, err := r.db.Begin()
 	if err != nil {
 		return false, err
@@ -417,7 +417,7 @@ func (r *ReportsSqlite) SetDaySleep(userId int64, flag bool, date time.Time) (bo
 	return flag, tx.Commit()
 }
 
-func (r *ReportsSqlite) SetBeginSleep(userId int64, timeBeginSleep time.Time, date time.Time) error {
+func (r *ReportsPostgres) SetBeginSleep(userId int64, timeBeginSleep time.Time, date time.Time) error {
 	tx, err := r.db.Begin()
 	if err != nil {
 		return err
@@ -441,7 +441,7 @@ func (r *ReportsSqlite) SetBeginSleep(userId int64, timeBeginSleep time.Time, da
 	return tx.Commit()
 }
 
-func (r *ReportsSqlite) SetDurationSleep(userId int64, minutes int, date time.Time) error {
+func (r *ReportsPostgres) SetDurationSleep(userId int64, minutes int, date time.Time) error {
 	tx, err := r.db.Begin()
 	if err != nil {
 		return err
@@ -465,7 +465,7 @@ func (r *ReportsSqlite) SetDurationSleep(userId int64, minutes int, date time.Ti
 	return tx.Commit()
 }
 
-func (r *ReportsSqlite) SetPhysicalActivity(userId int64, activity string, date time.Time) error {
+func (r *ReportsPostgres) SetPhysicalActivity(userId int64, activity string, date time.Time) error {
 	tx, err := r.db.Begin()
 	if err != nil {
 		return err
@@ -489,7 +489,7 @@ func (r *ReportsSqlite) SetPhysicalActivity(userId int64, activity string, date 
 	return tx.Commit()
 }
 
-func (r *ReportsSqlite) SetDrinkCaffein(userId int64, flag bool, date time.Time) error {
+func (r *ReportsPostgres) SetDrinkCaffein(userId int64, flag bool, date time.Time) error {
 	tx, err := r.db.Begin()
 	if err != nil {
 		return err
@@ -521,7 +521,7 @@ func (r *ReportsSqlite) SetDrinkCaffein(userId int64, flag bool, date time.Time)
 	return tx.Commit()
 }
 
-func (r *ReportsSqlite) SetQuantityCaffein(userId int64, count int, date time.Time) error {
+func (r *ReportsPostgres) SetQuantityCaffein(userId int64, count int, date time.Time) error {
 	tx, err := r.db.Begin()
 	if err != nil {
 		return err
@@ -545,7 +545,7 @@ func (r *ReportsSqlite) SetQuantityCaffein(userId int64, count int, date time.Ti
 	return tx.Commit()
 }
 
-func (r *ReportsSqlite) SetLastAppointment(userId int64, timeLastAppointment time.Time, date time.Time) error {
+func (r *ReportsPostgres) SetLastAppointment(userId int64, timeLastAppointment time.Time, date time.Time) error {
 	tx, err := r.db.Begin()
 	if err != nil {
 		return err
@@ -569,7 +569,7 @@ func (r *ReportsSqlite) SetLastAppointment(userId int64, timeLastAppointment tim
 	return tx.Commit()
 }
 
-func (r *ReportsSqlite) CreateDayReport(userId int64, date time.Time) error {
+func (r *ReportsPostgres) CreateDayReport(userId int64, date time.Time) error {
 	tx, err := r.db.Begin()
 	if err != nil {
 		return err
@@ -614,7 +614,7 @@ func (r *ReportsSqlite) CreateDayReport(userId int64, date time.Time) error {
 	return tx.Commit()
 }
 
-func (r *ReportsSqlite) GetAllNightReports(userId int64) ([]models.NightReport, error) {
+func (r *ReportsPostgres) GetAllNightReports(userId int64) ([]models.NightReport, error) {
 	var NightReports []models.NightReport
 	query := fmt.Sprintf("SELECT user_id, into_bed, fall_asleep, night_awakenings, staying_awake, woke_up, out_bed, sleep_quality, date_report FROM %s WHERE user_id=$1", nightReportsTable)
 	if err := r.db.Select(&NightReports, query, userId); err != nil {
@@ -623,7 +623,7 @@ func (r *ReportsSqlite) GetAllNightReports(userId int64) ([]models.NightReport, 
 	return NightReports, nil
 }
 
-func (r *ReportsSqlite) GetAllDayReports(userId int64) ([]models.DayReport, error) {
+func (r *ReportsPostgres) GetAllDayReports(userId int64) ([]models.DayReport, error) {
 	var DayReports []models.DayReport
 	query := fmt.Sprintf("SELECT user_id, day_sleep, begin_sleep, duration_sleep, physical_activity, drink_caffeine, quantity_caffein, last_appointment, date_report FROM %s WHERE user_id=$1", dayReportsTable)
 	if err := r.db.Select(&DayReports, query, userId); err != nil {

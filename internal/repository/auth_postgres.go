@@ -7,15 +7,15 @@ import (
 	"github.com/jmoiron/sqlx"
 )
 
-type AuthSqlite struct {
+type AuthPostgres struct {
 	db *sqlx.DB
 }
 
-func NewAuthSqlite(db *sqlx.DB) *AuthSqlite {
-	return &AuthSqlite{db: db}
+func NewAuthPostgres(db *sqlx.DB) *AuthPostgres {
+	return &AuthPostgres{db: db}
 }
 
-func (a *AuthSqlite) GetTelegramById(telegramID int64) (models.User, error) {
+func (a *AuthPostgres) GetTelegramById(telegramID int64) (models.User, error) {
 	var user models.User
 	query := fmt.Sprintf("SELECT * FROM %s WHERE user_id=$1", usersTable)
 	if err := a.db.Get(&user, query, telegramID); err != nil {
@@ -24,7 +24,7 @@ func (a *AuthSqlite) GetTelegramById(telegramID int64) (models.User, error) {
 	return user, nil
 }
 
-func (a *AuthSqlite) GetTelegramByIdState(telegramID int64) error {
+func (a *AuthPostgres) GetTelegramByIdState(telegramID int64) error {
 	var num int
 	query := fmt.Sprintf("SELECT user_id FROM %s WHERE user_id=$1", userStatesTable)
 	if err := a.db.Get(&num, query, telegramID); err != nil {
@@ -33,7 +33,7 @@ func (a *AuthSqlite) GetTelegramByIdState(telegramID int64) error {
 	return nil
 }
 
-func (a *AuthSqlite) NewUser(userId int64, stepAskName string) error {
+func (a *AuthPostgres) NewUser(userId int64, stepAskName string) error {
 	var num int
 	query := fmt.Sprintf("INSERT INTO %s (user_id, step) VALUES ($1, $2) RETURNING 1", userStatesTable)
 	if err := a.db.Get(&num, query, userId, stepAskName); err != nil {
@@ -42,7 +42,7 @@ func (a *AuthSqlite) NewUser(userId int64, stepAskName string) error {
 	return nil
 }
 
-func (a *AuthSqlite) IsRegistering(userId int64) bool {
+func (a *AuthPostgres) IsRegistering(userId int64) bool {
 	var count int
 	query := fmt.Sprintf("SELECT COUNT(1) FROM %s WHERE user_id = $1", userStatesTable)
 	err := a.db.Get(&count, query, userId)
@@ -52,7 +52,7 @@ func (a *AuthSqlite) IsRegistering(userId int64) bool {
 	return count > 0
 }
 
-func (a *AuthSqlite) GetStepReg(userId int64) (string, error) {
+func (a *AuthPostgres) GetStepReg(userId int64) (string, error) {
 	var step string
 	query := fmt.Sprintf("SELECT step FROM %s WHERE user_id=$1", userStatesTable)
 	err := a.db.Get(&step, query, userId)
@@ -61,7 +61,7 @@ func (a *AuthSqlite) GetStepReg(userId int64) (string, error) {
 
 //-----------------------------------------------
 
-func (a *AuthSqlite) SetName(userId int64, step string, name string) error {
+func (a *AuthPostgres) SetName(userId int64, step string, name string) error {
 	tx, err := a.db.Begin()
 	if err != nil {
 		return err
@@ -77,7 +77,7 @@ func (a *AuthSqlite) SetName(userId int64, step string, name string) error {
 	return tx.Commit()
 }
 
-func (a *AuthSqlite) SetGender(userId int64, step string, gender string) error {
+func (a *AuthPostgres) SetGender(userId int64, step string, gender string) error {
 	tx, err := a.db.Begin()
 	if err != nil {
 		return err
@@ -93,7 +93,7 @@ func (a *AuthSqlite) SetGender(userId int64, step string, gender string) error {
 	return tx.Commit()
 }
 
-func (a *AuthSqlite) SetAge(userId int64, step string, age int) error {
+func (a *AuthPostgres) SetAge(userId int64, step string, age int) error {
 	tx, err := a.db.Begin()
 	if err != nil {
 		return err
@@ -109,7 +109,7 @@ func (a *AuthSqlite) SetAge(userId int64, step string, age int) error {
 	return tx.Commit()
 }
 
-func (a *AuthSqlite) SetZone(userId int64, step string, timeZone int) error {
+func (a *AuthPostgres) SetZone(userId int64, step string, timeZone int) error {
 	tx, err := a.db.Begin()
 	if err != nil {
 		return err
@@ -125,7 +125,7 @@ func (a *AuthSqlite) SetZone(userId int64, step string, timeZone int) error {
 	return tx.Commit()
 }
 
-func (a *AuthSqlite) SetWakeUpAt(userId int64, step string, wakeUpAt string) error {
+func (a *AuthPostgres) SetWakeUpAt(userId int64, step string, wakeUpAt string) error {
 	tx, err := a.db.Begin()
 	if err != nil {
 		return err
@@ -141,7 +141,7 @@ func (a *AuthSqlite) SetWakeUpAt(userId int64, step string, wakeUpAt string) err
 	return tx.Commit()
 }
 
-func (a *AuthSqlite) SetNewUser(userId int64) error {
+func (a *AuthPostgres) SetNewUser(userId int64) error {
 	var user models.User
 
 	query := fmt.Sprintf("SELECT user_id, user_name, gender, age, timezone, wakeup_at FROM %s WHERE user_id=$1", userStatesTable)
@@ -174,7 +174,7 @@ func (a *AuthSqlite) SetNewUser(userId int64) error {
 
 //-----------------------
 
-func (a *AuthSqlite) DeleteUser(userId int64) error {
+func (a *AuthPostgres) DeleteUser(userId int64) error {
 	tx, err := a.db.Begin()
 	if err != nil {
 		return err
@@ -197,7 +197,7 @@ func (a *AuthSqlite) DeleteUser(userId int64) error {
 	return tx.Commit()
 }
 
-func (a *AuthSqlite) GetUserName(userId int64) (string, error) {
+func (a *AuthPostgres) GetUserName(userId int64) (string, error) {
 	var name string
 	query := fmt.Sprintf("SELECT user_name FROM %s WHERE user_id=$1", usersTable)
 	if err := a.db.Get(&name, query, userId); err != nil {
@@ -206,7 +206,7 @@ func (a *AuthSqlite) GetUserName(userId int64) (string, error) {
 	return name, nil
 }
 
-func (a *AuthSqlite) GetUserTiming(userId int64) (int, string, error) {
+func (a *AuthPostgres) GetUserTiming(userId int64) (int, string, error) {
 	var timeZone int
 	var timing string
 	

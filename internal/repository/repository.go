@@ -69,7 +69,7 @@ type Reports interface {
 
 func NewRepository(db *sqlx.DB) *Repository {
 	return &Repository{
-		Authorization: NewAuthSqlite(db),
-		Reports:       NewReportsSqlite(db),
+		Authorization: NewAuthPostgres(db),
+		Reports:       NewReportsPostgres(db),
 	}
 }
