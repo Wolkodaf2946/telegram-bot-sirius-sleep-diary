@@ -15,7 +15,7 @@ services:
 
   db:
     image: 'postgres:latest'
-    container_name: fat_db
+    container_name: sd-db
     environment:
       POSTGRES_USER: wolkodaf
       POSTGRES_PASSWORD: ${DB_PASSWORD}
