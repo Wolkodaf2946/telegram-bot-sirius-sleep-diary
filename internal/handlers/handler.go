@@ -13,23 +13,26 @@ import (
 	"unicode"
 
 	tgbotapi "github.com/go-telegram-bot-api/telegram-bot-api/v5"
+	"github.com/robfig/cron/v3"
 	"github.com/sirupsen/logrus"
 )
 
 type Handler struct {
 	services *service.Service
 	bot      *tgbotapi.BotAPI
+	cron     *cron.Cron
+	jobs     map[int64]cron.EntryID
 }
 
 func NewHandler(services *service.Service, bot *tgbotapi.BotAPI) *Handler {
-	return &Handler{services: services, bot: bot}
+	return &Handler{services: services, bot: bot, cron: cron.New(cron.WithLocation(time.Local)), jobs: make(map[int64]cron.EntryID)}
 }
 
 func (h *Handler) Start(ctx context.Context) {
 	u := tgbotapi.NewUpdate(0)
 	u.Timeout = 60
 	updates := h.bot.GetUpdatesChan(u)
-
+	h.CronStart()
 	for {
 		select {
 		case update := <-updates:
@@ -44,7 +47,17 @@ func (h *Handler) Start(ctx context.Context) {
 			if update.Message.IsCommand() {
 				h.handleCommand(&update)
 			} else if h.isRegistering(update.Message.From.ID) {
-				h.handleRegistration(&update)
+				ok := h.handleRegistration(&update)
+				if ok {
+					timeZone, timing, err := h.services.GetUserTiming(update.Message.From.ID)
+						if err != nil {
+							newErrorResponse(h, http.StatusBadRequest, err.Error(), update.Message.Chat.ID, true)
+							return
+						}
+						if timing != "Откажусь" && timing != "откажусь" {
+							h.SetReminder(&update, timing, timeZone, "Доброе утро, пора заполнить ночной отчёт")
+						}
+				}
 			} else {
 				h.handleText(&update)
 			}

@@ -205,3 +205,15 @@ func (a *AuthSqlite) GetUserName(userId int64) (string, error) {
 	}
 	return name, nil
 }
+
+func (a *AuthSqlite) GetUserTiming(userId int64) (int, string, error) {
+	var timeZone int
+	var timing string
+	
+	query := fmt.Sprintf("SELECT timezone, wakeup_at FROM %s WHERE user_id=$1", usersTable)
+	row := a.db.QueryRow(query, userId)
+	if err := row.Scan(&timeZone, &timing); err != nil {
+		return 0,"", err
+	}
+	return timeZone, timing, nil
+}

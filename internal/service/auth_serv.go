@@ -63,10 +63,10 @@ func (a *AuthService) GetUserName(userId int64) (string, error) {
 	return a.repo.GetUserName(userId)
 }
 
-func (a *AuthService) HandleRegistration(update *tgbotapi.Update) error {
+func (a *AuthService) HandleRegistration(update *tgbotapi.Update) (bool, error) {
 	step, err := a.repo.GetStepReg(update.Message.From.ID)
 	if err != nil {
-		return err
+		return false, err
 	}
 
 	switch step {
@@ -76,52 +76,52 @@ func (a *AuthService) HandleRegistration(update *tgbotapi.Update) error {
 		name := update.Message.Text
 		fields := strings.Fields(name)
 		if len(fields) < 1 || len(fields) > 3 {
-			return fmt.Errorf("incorrect name")
+			return false, fmt.Errorf("incorrect name")
 		}
 
 		for _, val := range fields {
 			if len(val) < 3 {
-				return fmt.Errorf("incorrect name")
+				return false, fmt.Errorf("incorrect name")
 			}
 		}
 
 		if err := a.repo.SetName(update.Message.From.ID, StepAskGender, update.Message.Text); err != nil {
-			return err
+			return false, err
 		}
 
 		resp := tgbotapi.NewMessage(update.Message.Chat.ID, "Ваш пол? (м/ж)")
 		a.bot.Send(resp)
-		return nil
+		return false, nil
 
 	case StepAskGender:
 		var g string
 		gender := update.Message.Text
 		switch gender {
-		case "м", "М":
+		case "м", "М", "m", "M":
 			g = "M"
-		case "ж", "Ж":
+		case "ж", "Ж", "w", "W":
 			g = "W"
 		default:
-			return fmt.Errorf("incorrect gender")
+			return false, fmt.Errorf("incorrect gender")
 		}
 		if err := a.repo.SetGender(update.Message.From.ID, StepAskAge, g); err != nil {
-			return err
+			return false, err
 		}
 		resp := tgbotapi.NewMessage(update.Message.Chat.ID, "Сколько вам лет?")
 		a.bot.Send(resp)
-		return nil
+		return false, nil
 
 	case StepAskAge:
 		age, err := strconv.Atoi(update.Message.Text)
 		if err != nil {
-			return fmt.Errorf("error converting to a int (age)")
+			return false, fmt.Errorf("error converting to a int (age)")
 		}
 		if age < 12 || age > 90 {
-			return fmt.Errorf("incorrect age")
+			return false, fmt.Errorf("incorrect age")
 		}
 
 		if err := a.repo.SetAge(update.Message.From.ID, StepAskTimezone, age); err != nil {
-			return err
+			return false, err
 		}
 
 		msg := tgbotapi.NewMessage(update.Message.Chat.ID, "В каком часовом поясе вы живёте?")
@@ -138,7 +138,7 @@ func (a *AuthService) HandleRegistration(update *tgbotapi.Update) error {
 		rows = append(rows, reportType)
 
 		reportType = tgbotapi.NewInlineKeyboardRow(
-			tgbotapi.NewInlineKeyboardButtonData("Самара. MSK+1 (UTC+4)", "zoe_SAMT"),
+			tgbotapi.NewInlineKeyboardButtonData("Самара. MSK+1 (UTC+4)", "zone_SAMT"),
 		)
 		rows = append(rows, reportType)
 
@@ -183,13 +183,13 @@ func (a *AuthService) HandleRegistration(update *tgbotapi.Update) error {
 
 		msg.ReplyMarkup = tgbotapi.InlineKeyboardMarkup{InlineKeyboard: rows}
 		a.bot.Send(msg)
-		
-		return nil
+
+		return false, nil
 
 	case StepAskTimezone:
 		msg := tgbotapi.NewMessage(update.Message.Chat.ID, "Выберите ваш часовой пояс")
 		a.bot.Send(msg)
-		return nil
+		return false, nil
 
 	case StepAskWakeupAt:
 		wakeupAt := update.Message.Text
@@ -197,26 +197,26 @@ func (a *AuthService) HandleRegistration(update *tgbotapi.Update) error {
 		if wakeupAt != "Откажусь" && wakeupAt != "откажусь" {
 			t, err := time.Parse("15:04", wakeupAt)
 			if err != nil {
-				return fmt.Errorf("incorrect wakeup_at")
+				return false, fmt.Errorf("incorrect wakeup_at")
 			}
 
 			hours := t.Hour()
 			minutes := t.Minute()
 
 			if hours < 7 || hours > 12 {
-				return fmt.Errorf("incorrect wakeup_at")
+				return false, fmt.Errorf("incorrect wakeup_at")
 			}
 
 			if hours == 12 && minutes > 0 {
-				return fmt.Errorf("incorrect wakeup_at")
+				return false, fmt.Errorf("incorrect wakeup_at")
 			}
 		}
 
 		if err := a.repo.SetWakeUpAt(update.Message.From.ID, StepCompleted, wakeupAt); err != nil {
-			return err
+			return false, err
 		}
 		if err = a.repo.SetNewUser(update.Message.From.ID); err != nil {
-			return err
+			return false, err
 		}
 		resp := tgbotapi.NewMessage(update.Message.Chat.ID, "Отлично! Вы успешно зарегистрировались\n\nСводка по всем командам - /help")
 		resp.ReplyMarkup = tgbotapi.NewReplyKeyboard(
@@ -228,9 +228,9 @@ func (a *AuthService) HandleRegistration(update *tgbotapi.Update) error {
 			),
 		)
 		a.bot.Send(resp)
-		return nil
+		return true, nil
 	}
-	return fmt.Errorf("invalid registration step")
+	return false, fmt.Errorf("invalid registration step")
 }
 
 func (a *AuthService) DeleteUser(userId int64) error {
@@ -243,4 +243,8 @@ func (a *AuthService) SetTimeZone(userId int64, step string, timeZone int) error
 
 func (a *AuthService) GetStepReg(userId int64) (string, error) {
 	return a.repo.GetStepReg(userId)
+}
+
+func (a *AuthService) GetUserTiming(userId int64) (int, string, error) {
+	return a.repo.GetUserTiming(userId)
 }

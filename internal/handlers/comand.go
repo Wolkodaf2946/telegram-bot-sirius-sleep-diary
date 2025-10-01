@@ -15,6 +15,15 @@ func (h *Handler) handleStart(update *tgbotapi.Update) {
 		return
 	}
 	if ok {
+		timeZone, timing, err := h.services.GetUserTiming(update.Message.From.ID)
+		if err != nil {
+			newErrorResponse(h, http.StatusBadRequest, err.Error(), update.Message.Chat.ID, true)
+			return
+		}
+		if timing != "Откажусь" && timing != "откажусь" {
+			h.SetReminder(update, timing, timeZone, "Доброе утро, пора заполнить ночной отчёт")
+		}
+		
 		resp := tgbotapi.NewMessage(update.Message.Chat.ID, fmt.Sprintf("Рад приветствовать, %s! Регистрация уже пройдена\n\nСводка по всем командам - /help", user.Name))
 		createKeyboard(&resp)
 
@@ -36,7 +45,7 @@ func (h *Handler) handleStart(update *tgbotapi.Update) {
 		newErrorResponse(h, http.StatusInternalServerError, err.Error(), update.Message.Chat.ID, true)
 		return
 	}
-	resp := tgbotapi.NewMessage(update.Message.Chat.ID, "Рад приветствовать! Как я могу к вам обращаться? Напишите фамилию и имя")
+	resp := tgbotapi.NewMessage(update.Message.Chat.ID, "Рад приветствовать! Как я могу к вам обращаться?")
 	h.bot.Send(resp)
 }
 

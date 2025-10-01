@@ -18,11 +18,12 @@ type Authorization interface {
 	GetTelegramByIdState(telegramID int64) (bool, error)
 	NewUser(userId int64) error
 	IsRegistering(userId int64) bool
-	HandleRegistration(update *tgbotapi.Update) error
+	HandleRegistration(update *tgbotapi.Update) (bool, error)
 	DeleteUser(userId int64) error
 	GetUserName(userId int64) (string, error)
 	SetTimeZone(userId int64, step string, timeZone int) error
 	GetStepReg(userId int64) (string, error)
+	GetUserTiming(userId int64) (int, string, error)
 }
 
 type Reports interface {

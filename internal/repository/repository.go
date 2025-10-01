@@ -28,6 +28,7 @@ type Authorization interface {
 	//----
 	DeleteUser(userId int64) error
 	GetUserName(userId int64) (string, error)
+	GetUserTiming(userId int64) (int, string, error)
 }
 
 type Reports interface {
