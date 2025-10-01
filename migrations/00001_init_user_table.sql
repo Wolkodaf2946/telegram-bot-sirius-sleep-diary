@@ -12,7 +12,7 @@ CREATE TABLE users (
 );
 
 CREATE TABLE user_states(
-    user_id BIGINT REFERENCES users(user_id) ON DELETE CASCADE,
+    user_id INT NOT NULL UNIQUE,
     step TEXT,
     user_name TEXT,
     gender TEXT CHECK(gender IN ('W', 'M')),
