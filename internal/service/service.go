@@ -21,6 +21,8 @@ type Authorization interface {
 	HandleRegistration(update *tgbotapi.Update) error
 	DeleteUser(userId int64) error
 	GetUserName(userId int64) (string, error)
+	SetTimeZone(userId int64, step string, timeZone int) error
+	GetStepReg(userId int64) (string, error)
 }
 
 type Reports interface {

@@ -123,25 +123,72 @@ func (a *AuthService) HandleRegistration(update *tgbotapi.Update) error {
 		if err := a.repo.SetAge(update.Message.From.ID, StepAskTimezone, age); err != nil {
 			return err
 		}
-		resp := tgbotapi.NewMessage(update.Message.Chat.ID, "В каком часовом поясе вы находитесь относительно Москвы\n\n(например, Сочи - '0', Калининград - '-1', Екатеринбург - '2' и т.д.)")
-		a.bot.Send(resp)
+
+		msg := tgbotapi.NewMessage(update.Message.Chat.ID, "В каком часовом поясе вы живёте?")
+
+		var rows [][]tgbotapi.InlineKeyboardButton
+		reportType := tgbotapi.NewInlineKeyboardRow(
+			tgbotapi.NewInlineKeyboardButtonData("Калининград. MSK-1 (UTC+2)", "zone_KALT"),
+		)
+		rows = append(rows, reportType)
+
+		reportType = tgbotapi.NewInlineKeyboardRow(
+			tgbotapi.NewInlineKeyboardButtonData("Москва. MSK+0 (UTC+3)", "zone_MSK"),
+		)
+		rows = append(rows, reportType)
+
+		reportType = tgbotapi.NewInlineKeyboardRow(
+			tgbotapi.NewInlineKeyboardButtonData("Самара. MSK+1 (UTC+4)", "zoe_SAMT"),
+		)
+		rows = append(rows, reportType)
+
+		reportType = tgbotapi.NewInlineKeyboardRow(
+			tgbotapi.NewInlineKeyboardButtonData("Екатеринбург. MSK+2 (UTC+5)", "zone_YEKT"),
+		)
+		rows = append(rows, reportType)
+
+		reportType = tgbotapi.NewInlineKeyboardRow(
+			tgbotapi.NewInlineKeyboardButtonData("Омск. MSK+3 (UTC+6)", "zone_OMST"),
+		)
+		rows = append(rows, reportType)
+
+		reportType = tgbotapi.NewInlineKeyboardRow(
+			tgbotapi.NewInlineKeyboardButtonData("Красноярск. MSK+4 (UTC+7)", "zone_KRAT"),
+		)
+		rows = append(rows, reportType)
+
+		reportType = tgbotapi.NewInlineKeyboardRow(
+			tgbotapi.NewInlineKeyboardButtonData("Иркутск. MSK+5 (UTC+8)", "zone_IRKT"),
+		)
+		rows = append(rows, reportType)
+		reportType = tgbotapi.NewInlineKeyboardRow(
+			tgbotapi.NewInlineKeyboardButtonData("Якутск. MSK+6 (UTC+9)", "zone_YAKT"),
+		)
+		rows = append(rows, reportType)
+
+		reportType = tgbotapi.NewInlineKeyboardRow(
+			tgbotapi.NewInlineKeyboardButtonData("Владивосток. MSK+7 (UTC+10)", "zone_VLAT"),
+		)
+		rows = append(rows, reportType)
+
+		reportType = tgbotapi.NewInlineKeyboardRow(
+			tgbotapi.NewInlineKeyboardButtonData("Магадан. MSK+8 (UTC+11)", "zone_MAGT"),
+		)
+		rows = append(rows, reportType)
+
+		reportType = tgbotapi.NewInlineKeyboardRow(
+			tgbotapi.NewInlineKeyboardButtonData("Камчатка. MSK+9 (UTC+12)", "zone_PETT"),
+		)
+		rows = append(rows, reportType)
+
+		msg.ReplyMarkup = tgbotapi.InlineKeyboardMarkup{InlineKeyboard: rows}
+		a.bot.Send(msg)
+		
 		return nil
 
 	case StepAskTimezone:
-		zone, err := strconv.Atoi(update.Message.Text)
-		if err != nil {
-			return fmt.Errorf("error converting to a int (zone)")
-		}
-
-		if zone < -2 || zone > 12 {
-			return fmt.Errorf("incorrect zone")
-		}
-
-		if err := a.repo.SetZone(update.Message.From.ID, StepAskWakeupAt, zone); err != nil {
-			return err
-		}
-		resp := tgbotapi.NewMessage(update.Message.Chat.ID, "В какое время вам удобнее всего получать напоминание о заполнении ежедневного опроса. Доступное время с 7 до 12 утра. Время укажите в формате HH:MM.\n\nЕсли же вам не нужны напоминания, то напишите: 'откажусь'")
-		a.bot.Send(resp)
+		msg := tgbotapi.NewMessage(update.Message.Chat.ID, "Выберите ваш часовой пояс")
+		a.bot.Send(msg)
 		return nil
 
 	case StepAskWakeupAt:
@@ -156,7 +203,7 @@ func (a *AuthService) HandleRegistration(update *tgbotapi.Update) error {
 			hours := t.Hour()
 			minutes := t.Minute()
 
-			if hours < 9 || hours > 12 {
+			if hours < 7 || hours > 12 {
 				return fmt.Errorf("incorrect wakeup_at")
 			}
 
@@ -188,4 +235,12 @@ func (a *AuthService) HandleRegistration(update *tgbotapi.Update) error {
 
 func (a *AuthService) DeleteUser(userId int64) error {
 	return a.repo.DeleteUser(userId)
+}
+
+func (a *AuthService) SetTimeZone(userId int64, step string, timeZone int) error {
+	return a.repo.SetZone(userId, step, timeZone)
+}
+
+func (a *AuthService) GetStepReg(userId int64) (string, error) {
+	return a.repo.GetStepReg(userId)
 }

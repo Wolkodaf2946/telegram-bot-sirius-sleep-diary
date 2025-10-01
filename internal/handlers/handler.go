@@ -261,6 +261,10 @@ func (h *Handler) handleCallbackQuery(update *tgbotapi.Update) {
 		h.ExportInCSV(update, data)
 	}
 
+	if strings.HasPrefix(data, "zone") {
+		h.SetTimeZone(update, data)
+	}
+
 }
 
 //---------------------------------------------------
