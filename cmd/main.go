@@ -19,6 +19,10 @@ import (
 func main() {
 	logrus.SetFormatter(new(logrus.JSONFormatter))
 
+	if err := initConfig(); err != nil {
+		logrus.Fatalf("error initializing configs: %s", err.Error())
+	}
+
 	err := godotenv.Load()
 	if err != nil {
 		logrus.Fatal("Error loading .env file")
@@ -51,5 +55,10 @@ func main() {
 
 	logrus.Printf("The bot @%s is running", botAPI.Self.UserName)
 	handlers.Start(ctx)
+}
 
+func initConfig() error {
+	viper.AddConfigPath("configs")
+	viper.SetConfigName("config")
+	return viper.ReadInConfig()
 }

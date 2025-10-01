@@ -1,5 +1,5 @@
 db:
   username: 'wolkodaf'
-  port: '5432'
-  dbname: 'postgres'
+  port: '5436'
+  dbname: 'sleep-diary-db'
   sslmode: 'disable'
