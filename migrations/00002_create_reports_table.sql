@@ -9,14 +9,14 @@ CREATE TABLE day_reports (
     user_id INT REFERENCES users(user_id) ON DELETE CASCADE,
 
     day_sleep BOOLEAN,
-    begin_sleep TIMESTAMP WITH TIME ZONE,
+    begin_sleep TIMESTAMP WITH TIME ZONE DEFAULT 0,
     duration_sleep INT DEFAULT 0,
 
     physical_activity TEXT,
 
     drink_caffeine BOOLEAN,
     quantity_caffein INT DEFAULT 0,
-    last_appointment TIMESTAMP WITH TIME ZONE,
+    last_appointment TIMESTAMP WITH TIME ZONE DEFAULT 0,
 
     date_report TIMESTAMP WITH TIME ZONE,
     created TIMESTAMP WITH TIME ZONE DEFAULT NOW()
@@ -26,14 +26,14 @@ CREATE TABLE day_states (
     user_id INT REFERENCES users(user_id) ON DELETE CASCADE,
 
     day_sleep BOOLEAN,
-    begin_sleep TIMESTAMP WITH TIME ZONE,
+    begin_sleep TIMESTAMP WITH TIME ZONE DEFAULT 0,
     duration_sleep INT DEFAULT 0,
 
     physical_activity TEXT,
 
     drink_caffeine BOOLEAN,
     quantity_caffein INT DEFAULT 0,
-    last_appointment TIMESTAMP WITH TIME ZONE,
+    last_appointment TIMESTAMP WITH TIME ZONE DEFAULT 0,
 
     date_report TIMESTAMP WITH TIME ZONE,
     created TIMESTAMP WITH TIME ZONE DEFAULT NOW()
