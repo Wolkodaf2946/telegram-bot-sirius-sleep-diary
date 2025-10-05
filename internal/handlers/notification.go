@@ -31,7 +31,7 @@ func (h *Handler) SetReminder(update *tgbotapi.Update, timeStr string, timeZone 
 		newErrorResponse(h, http.StatusInternalServerError, "couldn't parse the time", update.Message.Chat.ID, true)
 		return
 	}
-	spec := fmt.Sprintf("%d %d * * *", minute, hour+timeZone)
+	spec := fmt.Sprintf("%d %d * * *", minute, hour-timeZone-3) // 3 - hardcode (server time)
 
 	if id, ok := h.jobs[update.Message.From.ID]; ok {
 		h.cron.Remove(id)
