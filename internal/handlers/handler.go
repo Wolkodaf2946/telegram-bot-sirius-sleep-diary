@@ -25,6 +25,15 @@ type Handler struct {
 }
 
 func NewHandler(services *service.Service, bot *tgbotapi.BotAPI) *Handler {
+	userIDs, err := services.GetUserIds()
+	if err != nil {
+		panic(err)
+	}
+	for _, userId := range userIDs {
+		resp := tgbotapi.NewMessage(int64(userId), "У бота только что вышло обновление!! Пропишите /start, чтобы загрузить новый функционал")
+		bot.Send(resp)
+		time.Sleep(100 * time.Millisecond)
+	}
 	return &Handler{services: services, bot: bot, cron: cron.New(cron.WithLocation(time.Local)), jobs: make(map[int64]cron.EntryID)}
 }
 
@@ -50,13 +59,13 @@ func (h *Handler) Start(ctx context.Context) {
 				ok := h.handleRegistration(&update)
 				if ok {
 					timeZone, timing, err := h.services.GetUserTiming(update.Message.From.ID)
-						if err != nil {
-							newErrorResponse(h, http.StatusBadRequest, err.Error(), update.Message.Chat.ID, true)
-							return
-						}
-						if timing != "Откажусь" && timing != "откажусь" {
-							h.SetReminder(&update, timing, timeZone, "Доброе утро, пора заполнить ночной отчёт")
-						}
+					if err != nil {
+						newErrorResponse(h, http.StatusBadRequest, err.Error(), update.Message.Chat.ID, true)
+						return
+					}
+					if timing != "Откажусь" && timing != "откажусь" {
+						h.SetReminder(&update, timing, timeZone, "Доброе утро, пора заполнить ночной отчёт")
+					}
 				}
 			} else {
 				h.handleText(&update)

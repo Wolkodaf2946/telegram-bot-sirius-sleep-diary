@@ -14,6 +14,7 @@ type Service struct {
 }
 
 type Authorization interface {
+	GetUserIds() ([]int, error)
 	GetTelegramById(telegramID int64) (models.User, bool, error)
 	GetTelegramByIdState(telegramID int64) (bool, error)
 	NewUser(userId int64) error

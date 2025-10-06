@@ -29,6 +29,10 @@ func NewAuthService(repo repository.Authorization, bot *tgbotapi.BotAPI) *AuthSe
 	return &AuthService{repo: repo, bot: bot}
 }
 
+func (a *AuthService) GetUserIds() ([]int, error) {
+	return a.repo.GetUserIds()
+}
+
 func (a *AuthService) GetTelegramById(telegramID int64) (models.User, bool, error) {
 	user, err := a.repo.GetTelegramById(telegramID)
 	if err != nil {

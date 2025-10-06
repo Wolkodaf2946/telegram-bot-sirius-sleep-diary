@@ -23,7 +23,7 @@ func (h *Handler) handleStart(update *tgbotapi.Update) {
 		if timing != "Откажусь" && timing != "откажусь" {
 			h.SetReminder(update, timing, timeZone, "Доброе утро, пора заполнить ночной отчёт")
 		}
-		
+
 		resp := tgbotapi.NewMessage(update.Message.Chat.ID, fmt.Sprintf("Рад приветствовать, %s! Регистрация уже пройдена\n\nСводка по всем командам - /help", user.Name))
 		createKeyboard(&resp)
 

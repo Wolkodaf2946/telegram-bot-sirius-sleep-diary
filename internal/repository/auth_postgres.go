@@ -15,6 +15,15 @@ func NewAuthPostgres(db *sqlx.DB) *AuthPostgres {
 	return &AuthPostgres{db: db}
 }
 
+func (a *AuthPostgres) GetUserIds() ([]int, error) {
+	var ids []int
+	query := fmt.Sprintf("SELECT user_id FROM %s", usersTable)
+	if err := a.db.Select(&ids, query); err != nil {
+		return []int{}, err
+	}
+	return ids, nil
+}
+
 func (a *AuthPostgres) GetTelegramById(telegramID int64) (models.User, error) {
 	var user models.User
 	query := fmt.Sprintf("SELECT * FROM %s WHERE user_id=$1", usersTable)

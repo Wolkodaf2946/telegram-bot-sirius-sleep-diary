@@ -13,6 +13,7 @@ type Repository struct {
 }
 
 type Authorization interface {
+	GetUserIds() ([]int, error)
 	GetTelegramById(telegramID int64) (models.User, error)
 	GetTelegramByIdState(telegramID int64) error
 	NewUser(userId int64, stepAskName string) error
