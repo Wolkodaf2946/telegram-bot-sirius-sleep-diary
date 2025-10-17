@@ -1,5 +1,2 @@
 .env
 .obsidian
-*.db
-data/*
-!data/.gitkeep
